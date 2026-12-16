@@ -32,11 +32,12 @@ export const PROJECTS = [
 // and are hidden once the site goes live with draft: false.
 export const ABOUT = {
   draft: false,
+  name: 'Bidipta Nandan',
   role: 'AI product manager',
   headline: 'I find the work AI can take off people’s plates, ship it, and measure whether it helped.',
   cv: '',        // link to your CV (PDF)
   linkedin: 'https://www.linkedin.com/in/bidipta-nandan/',
-  email: '',     // the email recruiters should use
+  email: 'bnbidipta@gmail.com',
 };
 
 // Each tower is an AI case study. null means "still to write".

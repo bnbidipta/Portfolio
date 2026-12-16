@@ -1,28 +1,28 @@
-// The things I love, as places in the city. Shops sit on the avenue you walk up from
-// the plaza; landmarks stand on the plaza itself. Text is a first draft written from
+// The things I love, as places in the city. Shops sit on the two side avenues off the
+// plaza, so the main avenue belongs to the project towers; landmarks stand on the plaza. Text is a first draft written from
 // my list of interests.
 export const PLACES = [
-  { id: 'talkies', kind: 'cinema', name: 'Midnight Talkies', col: '#d6336c', cx: -6.5, cz: 76, h: 6.5,
+  { id: 'talkies', kind: 'cinema', name: 'Midnight Talkies', col: '#d6336c', cx: -19.5, cz: 76, h: 6.5,
     line: 'Series, films and romcom stories',
     about: 'The cinema for everything I watch: the series I binge, the films I go back to, and the romcom stories on Instagram I can never scroll past.',
     items: ['Series', 'Movies', 'Romcom stories on Insta'] },
-  { id: 'songs', kind: 'records', name: 'Songs on Loop', col: '#18a999', cx: 6.5, cz: 76, h: 5.6,
+  { id: 'songs', kind: 'records', name: 'Songs on Loop', col: '#18a999', cx: 19.5, cz: 76, h: 5.6,
     line: 'The songs I keep on repeat',
     about: 'A record shop for the songs I listen to on loop. The disc on the wall keeps spinning.',
     items: ['Songs to listen to'] },
-  { id: 'mind-palace', kind: 'library', name: 'The Mind Palace', col: '#8a4fd1', cx: -6.5, cz: 60, h: 8.5,
+  { id: 'mind-palace', kind: 'library', name: 'The Mind Palace', col: '#8a4fd1', cx: -19.5, cz: 68, h: 8.5,
     line: 'Books, poems, shayari and rabbit holes',
     about: 'Where the books I read and collect live, next to the poems and shayari I love and every Wikipedia rabbit hole I have fallen into.',
     items: ['Reading and collecting books', 'Poems', 'Shayari', 'Wikipedia rabbit holes', 'Mind palace'] },
-  { id: 'studio', kind: 'gallery', name: 'Starry Studio', col: '#2d6bd6', cx: 6.5, cz: 52, h: 7,
+  { id: 'studio', kind: 'gallery', name: 'Starry Studio', col: '#2d6bd6', cx: 19.5, cz: 68, h: 7,
     line: 'Art, sketching, craft and tattoos',
     about: "Van Gogh's Starry Night is the reason this whole city is painted. This gallery holds the rest: drawing and sketching, art and craft, tattoo ideas and desi maximalist art.",
     items: ['Van Gogh and The Starry Night', 'Art of every kind', 'Drawing and sketching', 'Art and craft', 'Tattoo', 'Desi maximalism'] },
-  { id: 'copy-desk', kind: 'agency', name: 'The Copy Desk', col: '#e8792c', cx: -6.5, cz: 44, h: 7.5,
+  { id: 'copy-desk', kind: 'agency', name: 'The Copy Desk', col: '#e8792c', cx: -19.5, cz: 44, h: 7.5,
     line: 'Ads, copywriting, UX and mood boards',
     about: 'Ads and headlines I like on the billboard, UX and UI ideas sketched on the window, and the Pinterest boards I keep for everything.',
     items: ['Ads', 'Copywriting', 'UX and UI ideas', 'Pinterest boards'] },
-  { id: 'garage', kind: 'showroom', name: 'Gear Garage', col: '#c9a227', cx: 6.5, cz: 36, h: 6,
+  { id: 'garage', kind: 'showroom', name: 'Gear Garage', col: '#c9a227', cx: 19.5, cz: 60, h: 6,
     line: 'Cars, bikes, watches and gadgets',
     about: 'A showroom for the machines I like: cars and bikes, watches, and the newest phones and laptops. The clock on the front keeps real time.',
     items: ['Cars', 'Bikes', 'Watches', 'Mobile phones', 'Laptops'] },

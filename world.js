@@ -478,7 +478,7 @@ void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec
 // deterministic random so the city looks the same on every visit
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-export function createWorld({ renderer, width, height, low = false, reduce = false, places = [] }) {
+export function createWorld({ renderer, width, height, low = false, reduce = false, places = [], crispNoDepth = false }) {
   THREE.ColorManagement.enabled = false;
   const R = rng(7);
   const oct = { OCT: low ? 3 : 5 };
@@ -1101,6 +1101,9 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const pr = renderer.getPixelRatio();
   const rtOpt = { depthBuffer: false };
   const rt = new THREE.WebGLRenderTarget(Math.round(width * pr), Math.round(height * pr), { samples: 4 });
+  // the scene's depth, so a crisp figure drawn after the paint passes still hides behind walls
+  const canDepth = renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture');
+  if (canDepth) rt.depthTexture = new THREE.DepthTexture(Math.round(width * pr), Math.round(height * pr));
   const rt2 = new THREE.WebGLRenderTarget(Math.round(width * pr), Math.round(height * pr), rtOpt);
   const res = new THREE.Vector2(width * pr, height * pr);
   const stepU = { value: Math.max(1, pr) };
@@ -1152,11 +1155,23 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       if (h.annex) h.annex.uniforms.uHover.value = h.mat.uniforms.uHover.value;
     }
   }
+  // objects kept out of the paint passes and drawn crisp on top (the toy hero)
+  const crisp = [];
+  const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const crispU = { tDepth: { value: rt.depthTexture || null }, uRes: { value: res }, uOcc: { value: 0 }, uCam: U.uCam, uLight: U.uLight };
+  const crispOn = canDepth || !!crispNoDepth; // without depth the figure would show through walls, so it stays painted
   function render() {
     if (usePost) {
+      const vis = crisp.map((o) => { const v = o.visible; o.visible = false; return v; });
       renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      crisp.forEach((o, i) => { o.visible = vis[i]; });
       quad.material = kuwaMat; renderer.setRenderTarget(rt2); renderer.render(postScene, postCam);
       quad.material = postMat; renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+      if (crisp.length) {
+        const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); crispU.uOcc.value = canDepth ? 1 : 0;
+        for (const o of crisp) if (shown(o)) renderer.render(o, camera);
+        renderer.autoClear = ac; crispU.uOcc.value = 0;
+      }
     } else renderer.render(scene, camera);
   }
   // drop the post passes if the device can't keep up
@@ -1232,5 +1247,5 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     return { x0, z0, w, h, cell, data };
   }
   function setDoor(i, side, v) { for (const d of heroes[i].doors) if (side === 0 || d.side === side) d.target = v; }
-  return { scene, camera, heroes, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, paint, inkFor, glowMat, setPost, addSigns, addPlaceArt, spots, anchor, THREE };
+  return { scene, camera, heroes, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, paint, inkFor, glowMat, setPost, crisp: crispOn ? crisp : null, crispU, addSigns, addPlaceArt, spots, anchor, THREE };
 }

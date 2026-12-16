@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Painted city portfolio</title>
-<meta name="claude:search" content="A prototype portfolio landing page you play like a small game: a lantern-carrying painted character walks the streets of a 3D night city in swirling post-impressionist brushstrokes, with a starry sky, golden lamps, yellow cabs that stop for you, people on the sidewalks and steam rising from manholes. Each glowing tower is one deployed web project; walk up to its door and step inside to open that project's page with build facts and a live link. Includes a minimap with fast travel, a visited-buildings counter, a guided tour and a plain project list. Similar to a gamified 3D interactive portfolio or a walkable city map.">
-<meta name="description" content="AI product manager portfolio: case studies on LLM products, evals and trade-offs, set in a walkable painted city.">
+<title>Bidipta Nandan · AI product manager portfolio</title>
+<meta name="claude:search" content="A prototype portfolio landing page you play like a small game: a glossy snap-together toy figure walks, swings and climbs through the streets of a 3D night city in swirling post-impressionist brushstrokes, with a starry sky, golden lamps, yellow cabs that stop for you, people on the sidewalks and steam rising from manholes. Each glowing tower is one deployed web project; walk up to its door and step inside to open that project's page with build facts and a live link. Includes a minimap with fast travel, a visited-buildings counter, a guided tour and a plain project list. Similar to a gamified 3D interactive portfolio or a walkable city map.">
+<meta name="description" content="Bidipta Nandan, AI product manager: case studies on LLM products, evals and trade-offs, set in a walkable painted city.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat+Brush&family=Cinzel:wght@700&family=Figtree:wght@400;600;700&family=Rozha+One&display=swap" rel="stylesheet">
@@ -47,6 +47,7 @@ button.ghost:hover{background:rgba(242,194,48,.16)}
 
 /* header */
 .top{position:fixed;left:0;right:0;top:0;padding:16px clamp(16px,3vw,30px) 44px;background:linear-gradient(rgba(8,18,48,.8),rgba(8,18,48,0));pointer-events:none}
+.top .kicker{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f2c230;margin:0 0 2px;text-shadow:1px 1px 0 rgba(8,18,48,.8)}
 .top h1{font-size:clamp(30px,4.4vw,48px);color:#fff3c4;text-shadow:3px 3px 0 rgba(214,51,108,.65)}
 .top h1 .ch{display:inline-block;animation:ink .7s var(--ease) both;animation-delay:calc(var(--i)*32ms + .15s)}
 @keyframes ink{from{opacity:0;transform:translateY(26px) rotate(-8deg) scale(.8)}}
@@ -285,7 +286,8 @@ body:not(.draft) .draftonly{display:none!important}
 <div id="fade"></div>
 <div id="speed" aria-hidden="true"></div>
 <header class="top">
-  <h1 id="title" aria-label="AI product manager">AI product manager</h1>
+  <div class="kicker" id="role">AI product manager</div>
+  <h1 id="title" aria-label="Bidipta Nandan">Bidipta Nandan</h1>
   <p id="headline">I find the work AI can take off people's plates, ship it, and measure whether it helped.</p>
   <div class="cta" id="cta"><button id="workBtn">See my work, no walking</button><span class="contact" id="contactTop"></span></div>
   <p class="proto">Or take a walk: every glowing tower is a case study you can step inside.<span class="draftonly"> Prototype: case studies are drafts with sections still to fill.</span></p>
@@ -374,7 +376,7 @@ const compact = matchMedia('(max-width: 640px), (max-height: 500px)');
 const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) <= 4;
 const letters = (el, text) => { el.innerHTML = [...text].map((ch, i) => ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`).join(''); };
 const progress = (p, msg) => { $('bar').style.setProperty('--p', p + '%'); if (msg) $('stage').textContent = msg; };
-letters($('title'), 'AI product manager');
+letters($('title'), 'Bidipta Nandan');
 let ABOUT = { draft: true }, CASES = {}, SECTIONS = [];
 const filled = (v) => v !== null && v !== undefined && v !== '';
 function linkOk(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
@@ -388,7 +390,9 @@ function contactHTML() {
   return out.join('');
 }
 function applyAbout() {
-  if (ABOUT.role) { letters($('title'), ABOUT.role); $('title').setAttribute('aria-label', ABOUT.role); }
+  if (ABOUT.name) { letters($('title'), ABOUT.name); $('title').setAttribute('aria-label', ABOUT.name); $('workTitle').textContent = ABOUT.name + '’s work'; }
+  if (ABOUT.role) $('role').textContent = ABOUT.role;
+  if (ABOUT.name || ABOUT.role) document.title = [ABOUT.name, ABOUT.role && ABOUT.role + ' portfolio'].filter(Boolean).join(' · ');
   if (ABOUT.headline) $('headline').textContent = ABOUT.headline;
   $('contactTop').innerHTML = contactHTML(); $('contactWork').innerHTML = contactHTML();
 }
