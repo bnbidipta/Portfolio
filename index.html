@@ -1,23 +1,1571 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bnbidipta</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Painted city portfolio</title>
+<meta name="claude:search" content="A prototype portfolio landing page you play like a small game: a lantern-carrying painted character walks the streets of a 3D night city in swirling post-impressionist brushstrokes, with a starry sky, golden lamps, yellow cabs that stop for you, people on the sidewalks and steam rising from manholes. Each glowing tower is one deployed web project; walk up to its door and step inside to open that project's page with build facts and a live link. Includes a minimap with fast travel, a visited-buildings counter, a guided tour and a plain project list. Similar to a gamified 3D interactive portfolio or a walkable city map.">
+<meta name="description" content="AI product manager portfolio: case studies on LLM products, evals and trade-offs, set in a walkable painted city.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat+Brush&family=Cinzel:wght@700&family=Figtree:wght@400;600;700&family=Rozha+One&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 16px/1.6 system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1rem; }
-  li { margin: .4rem 0; }
+:root{color-scheme:dark;--night:#0b1a3f;--deep:#081230;--sun:#f2c230;--cream:#f6eed4;--soft:#c9d3ee;--muted:#aab6da;--line:rgba(242,194,48,.55);--glass:rgba(8,18,48,.82);--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--cream);font:16px/1.55 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Caveat Brush",Figtree,cursive;font-weight:400;line-height:1.05;margin:0}
+button,.btn{font:600 15px/1 Figtree,system-ui,sans-serif;min-height:44px;border-radius:999px;border:0;cursor:pointer;color:var(--deep);background:var(--sun);padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .18s var(--ease),background .2s,box-shadow .2s}
+button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(242,194,48,.28)}
+button:active,.btn:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.ghost{background:var(--glass);color:var(--cream);border:1.5px solid var(--line);box-shadow:none}
+button.ghost:hover{background:rgba(242,194,48,.16)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#c.drag{cursor:grabbing}
+
+/* labels hanging over each project tower */
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.label{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;background:none;box-shadow:none}
+.label:focus-visible{width:auto;height:auto;clip-path:none;overflow:visible;left:16px;top:120px;outline:none}
+.label:hover{transform:none;box-shadow:none}
+.label span{display:block;white-space:nowrap;font:22px/1 "Caveat Brush",cursive;color:#fff3c4;background:rgba(8,18,48,.8);border:1.5px solid var(--line);padding:6px 13px 5px;border-radius:999px;animation:bob 3.2s ease-in-out infinite;transition:background .2s,color .2s,transform .2s}
+.label:hover span,.label.on span{background:var(--sun);color:var(--deep);transform:scale(1.08)}
+.label.seen span::before{content:"\2605 ";color:var(--sun)}
+.label.seen:hover span::before{color:var(--deep)}
+@keyframes bob{50%{translate:0 -5px}}
+
+/* the door prompt that floats over a door when you're close */
+#prompt{position:fixed;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .25s}
+#prompt.show{opacity:1}
+#prompt div{display:flex;align-items:center;gap:10px;background:var(--glass);border:1.5px solid var(--sun);border-radius:16px;padding:8px 14px 8px 8px;white-space:nowrap;box-shadow:0 0 30px rgba(242,194,48,.35);animation:pop .35s var(--ease)}
+#prompt kbd{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--sun);color:var(--deep);font:700 16px Figtree,sans-serif;box-shadow:0 3px 0 #a87d12;animation:press 1.4s ease-in-out infinite}
+#prompt b{font:24px/1 "Caveat Brush",cursive;color:#fff3c4;font-weight:400}
+@keyframes press{50%{transform:translateY(2px);box-shadow:0 1px 0 #a87d12}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+
+/* header */
+.top{position:fixed;left:0;right:0;top:0;padding:16px clamp(16px,3vw,30px) 44px;background:linear-gradient(rgba(8,18,48,.8),rgba(8,18,48,0));pointer-events:none}
+.top h1{font-size:clamp(30px,4.4vw,48px);color:#fff3c4;text-shadow:3px 3px 0 rgba(214,51,108,.65)}
+.top h1 .ch{display:inline-block;animation:ink .7s var(--ease) both;animation-delay:calc(var(--i)*32ms + .15s)}
+@keyframes ink{from{opacity:0;transform:translateY(26px) rotate(-8deg) scale(.8)}}
+.top p{margin:4px 0 0;color:var(--soft);max-width:44ch;transition:opacity .8s,transform .8s var(--ease)}
+.proto{font-size:13px;color:var(--muted);margin-top:6px!important}
+body.walking .top p{opacity:0;transform:translateY(-8px)}
+.cta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;pointer-events:auto}
+.contact{display:inline-flex;flex-wrap:wrap;gap:8px}
+.contact a,.contact .todo{min-height:40px;font-size:14px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;border:1.5px solid var(--line);color:var(--cream);text-decoration:none;background:var(--glass)}
+.contact a:hover{background:rgba(242,194,48,.16)}
+.contact .todo{border-style:dashed;color:var(--muted)}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px;padding:0}
+.glance div{padding:10px 12px;border-radius:14px;background:rgba(242,194,48,.08);border:1px solid rgba(242,194,48,.28)}
+.glance dt{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.glance dd{margin:4px 0 0;color:var(--cream);font-weight:600;font-size:15px;line-height:1.35}
+.glance dd.todo,.cs p.todo{color:var(--muted);font-weight:400;font-style:italic}
+.cs section{margin:0 0 16px;padding-left:14px;border-left:3px solid var(--line)}
+.cs section.done{border-left-color:var(--sun)}
+.cs h3{font-size:24px;color:#fff3c4;margin:0 0 4px}
+.cs p{margin:0}
+.wlead{padding:0 24px;margin:4px 0 12px;color:var(--soft);max-width:62ch}
+.wcontact{padding:0 24px 8px}
+.cases{list-style:none;margin:0;padding:8px 16px 8px;display:grid;gap:12px}
+.cases li{animation:up .5s var(--ease) both;animation-delay:calc(var(--i)*55ms + .15s);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;background:rgba(255,255,255,.03);border-left:6px solid var(--c)}
+.cases h3{font:30px/1 "Caveat Brush",cursive;color:#fff3c4;margin:0 0 6px}
+.cases p{margin:0 0 8px;color:var(--soft);font-size:15px}
+.cases .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--cream);margin-bottom:10px}
+.cases .meta b{color:var(--muted);font-weight:500}
+.cases .left{font-size:13px;color:var(--muted)}
+.cases .row button,.cases .row a{min-height:40px;font-size:14px}
+.wnote{padding:0 24px 20px}
+.btn.ghostish{background:var(--glass);color:var(--cream);border:1.5px solid var(--line);box-shadow:none}
+
+/* minimap */
+#mapBox{position:fixed;right:16px;top:16px;width:156px;background:var(--glass);border:1.5px solid var(--line);border-radius:18px;padding:10px;text-align:center;backdrop-filter:blur(4px)}
+#map{display:block;width:100%;height:auto;cursor:pointer;border-radius:10px}
+#stars{display:flex;justify-content:center;gap:3px;margin:8px 0 0;font-size:18px;line-height:1;color:rgba(242,194,48,.28)}
+#stars i{font-style:normal;transition:color .3s,transform .3s}
+#stars i.on{color:var(--sun);animation:star .6s var(--ease)}
+@keyframes star{40%{transform:scale(1.7) rotate(20deg)}}
+#count{margin:4px 0 0;font:19px/1.1 "Caveat Brush",cursive;color:#fff3c4}
+
+/* control hints */
+#keys{position:fixed;left:16px;bottom:18px;display:flex;flex-wrap:wrap;gap:6px;max-width:260px;transition:opacity .8s}
+#keys span{font-size:12px;color:var(--soft);background:var(--glass);border:1px solid rgba(242,194,48,.3);border-radius:999px;padding:4px 10px}
+#keys b{color:#fff3c4}
+body.learned #keys{opacity:.35}
+#stick{position:fixed;left:18px;bottom:104px;width:120px;height:120px;border-radius:50%;background:rgba(8,18,48,.5);border:1.5px solid var(--line);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,var(--sun));box-shadow:0 0 20px rgba(242,194,48,.55);transition:transform .12s}
+#stick.live #knob{transition:none}
+
+/* the tour dock */
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;width:min(760px,calc(100% - 24px))}
+.card{flex:1;display:flex;align-items:center;gap:12px;background:var(--glass);border:1.5px solid var(--line);border-radius:22px;padding:8px 8px 8px 16px;min-height:62px;backdrop-filter:blur(4px);transition:border-color .3s,box-shadow .3s}
+.card.near{border-color:var(--sun);box-shadow:0 0 0 3px rgba(242,194,48,.22),0 0 34px rgba(242,194,48,.35)}
+.card div{flex:1}
+.card b{display:block;font:26px/1 "Caveat Brush",cursive;color:#fff3c4}
+.card span{display:block;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.swap div{animation:swap .45s var(--ease)}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}}
+.arrow{width:48px;padding:0;font-size:22px;flex:none}
+
+/* intro: the HUD slides in after the opening flight */
+.top,#mapBox,.dock,#keys,#stick{transition:opacity .7s var(--ease),transform .7s var(--ease)}
+body.intro #mapBox{opacity:0;transform:translateX(30px)}
+body.intro .dock{opacity:0;transform:translate(-50%,40px)}
+body.intro #keys,body.intro #stick{opacity:0;transform:translateY(30px)}
+body.intro #topBtns,body.intro #swingBtn,body.intro #jumpBtn{opacity:0}
+body.intro #labels{opacity:0}
+#mapBox{transition-delay:.15s}.dock{transition-delay:.3s}#keys,#stick{transition-delay:.45s}
+#skip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font-size:13px;color:var(--muted);margin:0;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+
+#toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);background:var(--sun);color:var(--deep);font:28px/1.1 "Caveat Brush",cursive;padding:12px 22px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center;max-width:calc(100% - 32px);animation:pop .45s var(--ease)}
+
+/* loading */
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,#1b3a8a,#081230 60%);z-index:6;text-align:center;padding:24px;transition:opacity .8s,visibility .8s}
+#loading.done{opacity:0;visibility:hidden}
+#loading h2{font-size:46px;color:#fff3c4;text-shadow:3px 3px 0 #d6336c}
+.sky{display:block;width:min(280px,72vw);margin:0 auto 10px;overflow:visible}
+.sky .ln{fill:none;stroke:#f2c230;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:drawsky 2.6s var(--ease) forwards}
+.sky .water{stroke:#7fa3ff;stroke-width:1.2;animation-delay:.6s}
+.sky .moon{fill:#ffe08a;filter:drop-shadow(0 0 10px rgba(255,224,138,.8));animation:pop .8s var(--ease) both .3s}
+@keyframes drawsky{to{stroke-dashoffset:0}}
+#loading p{color:var(--soft);margin:6px 0 16px}
+.brush{width:min(260px,70vw);height:14px;margin:auto;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.brush i{display:block;height:100%;width:var(--p,8%);background:repeating-linear-gradient(100deg,#f2c230 0 10px,#e89a2c 10px 16px,#ffe08a 16px 22px);border-radius:8px;transition:width .5s var(--ease);animation:flow 1.2s linear infinite;background-size:44px 100%}
+@keyframes flow{to{background-position:44px 0}}
+
+/* inside a building: the project page */
+.sheet{position:fixed;inset:0;z-index:4;overflow:auto;display:grid;place-items:start center;padding:clamp(12px,4vh,48px) 12px}
+#page{background:radial-gradient(ellipse at 50% 20%,rgba(255,210,110,.42),rgba(60,34,12,.85) 45%,rgba(8,12,32,.96) 80%)}
+#list{background:rgba(5,11,32,.72)}
+#spot{background:radial-gradient(ellipse at 50% 20%,rgba(255,61,127,.32),rgba(40,10,50,.85) 45%,rgba(8,12,32,.96) 80%)}
+.lovehead{font-size:34px;color:#fff3c4;padding:4px 24px 0}
+#swingBtn{position:fixed;right:18px;bottom:104px;width:84px;height:84px;border-radius:50%;padding:0;font-weight:700;touch-action:none;z-index:2}
+body.flat #swingBtn,body.flat #jumpBtn{display:none}
+#jumpBtn{position:fixed;right:112px;bottom:96px;width:62px;height:62px;border-radius:50%;padding:0;font-weight:700;touch-action:none;z-index:2}
+#jumpBtn.on{transform:scale(.92);box-shadow:0 0 0 5px rgba(242,194,48,.28)}
+.panel{width:min(780px,100%);background:var(--night);border:1.5px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.55)}
+.sheet:not([hidden]) .panel{animation:panelIn .7s var(--ease) both}
+@keyframes panelIn{from{opacity:0;transform:translateY(40px) scale(.94)}}
+.paint{height:clamp(150px,26vh,240px);position:relative;overflow:hidden}
+.paint::before{content:"";position:absolute;inset:0;background:var(--band);background-size:220% 100%;animation:sweep 1s var(--ease) both .15s,drift 18s linear infinite 1.2s}
+@keyframes sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes drift{to{background-position:220% 0}}
+.paint h2{position:absolute;left:24px;bottom:16px;font-size:clamp(44px,8vw,74px);color:#fff7d6;text-shadow:0 3px 0 rgba(8,18,48,.6)}
+.paint h2 .ch{display:inline-block;animation:ink .6s var(--ease) both;animation-delay:calc(var(--i)*40ms + .45s)}
+.paint .badge{position:absolute;right:18px;top:16px;font:600 13px Figtree,sans-serif;color:var(--deep);background:#fff3c4;border-radius:999px;padding:6px 12px;animation:pop .5s var(--ease) both .9s}
+.body{padding:20px 24px 26px}
+.body>*{animation:up .6s var(--ease) both}
+.body>*:nth-child(1){animation-delay:.55s}.body>*:nth-child(2){animation-delay:.63s}.body>*:nth-child(3){animation-delay:.71s}.body>*:nth-child(4){animation-delay:.79s}.body>*:nth-child(5){animation-delay:.87s}.body>*:nth-child(6){animation-delay:.95s}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+.body .line{font-size:19px;color:#fff3c4;margin:0 0 10px;font-weight:600}
+.body p{margin:0 0 14px;max-width:62ch}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.tags li{border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--soft)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 18px;padding:14px 16px;border-radius:16px;background:rgba(242,194,48,.08);border:1px solid rgba(242,194,48,.3);font-size:15px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;color:var(--cream);overflow-wrap:anywhere}
+.facts h3{grid-column:1/-1;font-size:24px;color:#fff3c4;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:13px;color:var(--muted);margin-top:14px!important}
+.list{list-style:none;margin:0;padding:8px 12px 16px}
+.list li{animation:up .5s var(--ease) both;animation-delay:calc(var(--i)*55ms + .2s)}
+.list button{width:100%;display:flex;gap:14px;align-items:center;text-align:start;background:transparent;color:var(--cream);border-radius:16px;padding:12px;min-height:64px;justify-content:flex-start}
+.list button:hover{background:rgba(242,194,48,.14);box-shadow:none}
+.list i{flex:none;width:38px;height:38px;border-radius:10px;border:1.5px solid rgba(255,255,255,.3);font-style:normal;display:grid;place-items:center;color:var(--deep);font-size:18px}
+.list b{display:block;font:26px/1 "Caveat Brush",cursive;color:#fff3c4}
+.list span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:4px;line-height:1.4}
+.listhead{display:flex;justify-content:space-between;align-items:center;padding:20px 24px 4px}
+.listhead h2{font-size:40px;color:#fff3c4}
+#speed{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 46%,rgba(255,243,196,.5) 0 .7deg,transparent .7deg 6deg,rgba(242,194,48,.35) 6deg 6.5deg,transparent 6.5deg 11deg);-webkit-mask:radial-gradient(ellipse at 50% 46%,transparent 38%,#000 78%);mask:radial-gradient(ellipse at 50% 46%,transparent 38%,#000 78%);mix-blend-mode:screen}
+#fade{position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,#ffe7a3,#f2b544 35%,#5a3410 85%);opacity:0;pointer-events:none;transition:opacity .5s;z-index:3}
+
+body.flat #topBtns,body.flat #swingBtn,body.flat #c,body.flat #labels,body.flat .dock,body.flat #mapBox,body.flat #stick,body.flat #keys,body.flat #prompt,body.flat #skip{display:none}
+body.flat{overflow:auto;background:radial-gradient(circle at 75% 12%,#f2c23055,transparent 18%),radial-gradient(circle at 20% 22%,#fff3c433,transparent 12%),linear-gradient(#0e2a6b,#081230 70%)}
+body.flat .top{position:static;background:none;padding-bottom:0}
+body.flat #work{position:static;padding-top:0}
+body.flat #work .x,body.flat #closeWork,body.flat #wX{display:none}
+body.flat #listTitle,body.flat #listItems{display:none}
+body.flat #list{position:static;background:none;padding:12px}
+#topBtns{display:none}
+#swingBtn small{display:block;font:500 11px/1 Figtree,sans-serif;opacity:.75;margin-top:3px}
+#swingBtn{flex-direction:column;gap:0}
+#swingBtn.on{box-shadow:0 0 0 6px rgba(242,194,48,.3),0 0 34px rgba(242,194,48,.7);transform:scale(.94)}
+.sheet .x{display:none}
+.listnote{display:none}
+body.touch #keys{display:none}
+body.touch #prompt.show{pointer-events:auto;cursor:pointer}
+.sheet{overscroll-behavior:contain}
+
+/* phones and small screens: fold the map, one-row dock, thumb controls at the bottom corners */
+@media(max-width:640px),(max-height:500px){
+  .top{padding:calc(env(safe-area-inset-top) + 10px) 176px 30px calc(env(safe-area-inset-left) + 14px)}
+  .top h1{font-size:26px}
+  .top p{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .top .proto{display:none}
+  .top .cta{display:none}
+  .wlead,.wcontact,.wnote{padding-left:16px;padding-right:16px}
+  .cases{padding:8px 10px}
+  .cases li{padding:12px 14px}
+  .cases .row > *{flex:1 1 auto}
+  body.walking .top p{display:none}
+  .listnote{display:block;padding:0 24px 18px}
+  #topBtns{display:flex;gap:8px;position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);z-index:2}
+  #topBtns button{font-size:14px;padding:0 14px}
+  #mapBtn small{font-size:12px;color:var(--sun);font-weight:700}
+  #listBtn{display:none}
+  #mapBox{display:none;top:calc(env(safe-area-inset-top) + 62px);right:calc(env(safe-area-inset-right) + 10px);width:auto;padding:7px;z-index:2}
+  body.mapOpen #mapBox{display:block;animation:pop .3s var(--ease)}
+  #map{width:auto;height:min(300px,calc(100dvh - 250px));aspect-ratio:1/2}
+  #stars{font-size:13px}#count{font-size:14px}
+  .dock{left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);width:auto;transform:none;gap:6px;flex-wrap:nowrap}
+  body.intro .dock{transform:translateY(40px)}
+  .card{min-height:56px;padding:5px 5px 5px 12px;gap:8px;border-radius:20px}
+  .card div{overflow:hidden}
+  .card b{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card span{display:none}
+  #enter{padding:0 14px;font-size:14px;flex:none}
+  .dock .arrow{width:44px;flex:none}
+  #keys{display:none}
+  #stick{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 82px);width:112px;height:112px}
+  #knob{width:48px;height:48px;margin:-24px 0 0 -24px}
+  #swingBtn{right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 92px);width:78px;height:78px}
+  #jumpBtn{right:calc(env(safe-area-inset-right) + 104px);bottom:calc(env(safe-area-inset-bottom) + 84px);width:58px;height:58px}
+  .label span{font-size:18px}
+  #toast{font-size:22px;top:auto;bottom:calc(env(safe-area-inset-bottom) + 210px)}
+  #prompt b{font-size:20px}
+  /* cards: full width, close button always in reach, stacked actions */
+  .sheet{padding:calc(env(safe-area-inset-top) + 62px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 8px)}
+  .sheet .x{display:inline-flex;position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);width:44px;padding:0;font-size:18px;z-index:5}
+  .panel{border-radius:22px}
+  .paint{height:clamp(120px,22vh,180px)}
+  .paint h2{left:16px;bottom:12px;font-size:clamp(38px,11vw,56px)}
+  .paint .badge{right:12px;top:12px}
+  .body{padding:16px 16px 20px}
+  .body .line{font-size:17px}
+  .body p{font-size:15px}
+  .tags{gap:6px}.tags li{font-size:13px;padding:4px 10px}
+  .facts{font-size:14px;padding:12px 14px;gap:4px 12px}
+  .row{gap:8px}
+  .row .btn{flex:1 1 100%;min-height:48px}
+  .row button{flex:1 1 calc(50% - 4px);min-height:48px;padding:0 10px}
+  .listhead{padding:16px 16px 4px}
+  .listhead h2{font-size:32px}
+  .lovehead{font-size:28px;padding:4px 16px 0}
+  .list{padding:6px 6px 12px}
+  .list b{font-size:22px}
+}
+/* phones held sideways: little height, so keep the bottom to one strip */
+@media(max-height:500px){
+  .top{padding-bottom:10px}
+  .top h1{font-size:22px}
+  .top p{display:none}
+  #stick{bottom:calc(env(safe-area-inset-bottom) + 10px);width:100px;height:100px}
+  #swingBtn{bottom:calc(env(safe-area-inset-bottom) + 14px);width:72px;height:72px}
+  #jumpBtn{bottom:calc(env(safe-area-inset-bottom) + 14px);right:calc(env(safe-area-inset-right) + 98px);width:56px;height:56px}
+  .dock{left:calc(env(safe-area-inset-left) + 128px);right:calc(env(safe-area-inset-right) + 102px)}
+  body:not(.touch) .dock{left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px)}
+  #map{height:calc(100dvh - 210px)}
+  #toast{bottom:auto;top:64px}
+  .paint{height:96px}
+  .paint h2{font-size:38px}
+  .sheet{padding-top:calc(env(safe-area-inset-top) + 10px)}
+  .panel{width:min(640px,calc(100% - 60px));margin-right:52px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+body:not(.draft) .draftonly{display:none!important}
 </style>
 </head>
-<body>
-<h1>bnbidipta</h1>
-<p>Projects</p>
-<ul>
-  <li><a href="https://docops.bnbidipta.runs-on.dev">docops</a></li>
-  <li><a href="https://oneread.bnbidipta.runs-on.dev">oneread</a></li>
-  <li><a href="https://ledger.bnbidipta.runs-on.dev">financial-ledger</a></li>
-  <li><a href="https://myoutfits.bnbidipta.runs-on.dev">myoutfits</a></li>
-</ul>
+<body class="intro">
+<canvas id="c" tabindex="0" aria-label="Painted 3D city at night. You walk a small character along the streets; each glowing tower is a project you can enter. Use the project list for a text version."></canvas>
+<div id="labels"></div>
+<div id="prompt" aria-hidden="true"><div><kbd>E</kbd><b id="promptText"></b></div></div>
+<div id="fade"></div>
+<div id="speed" aria-hidden="true"></div>
+<header class="top">
+  <h1 id="title" aria-label="AI product manager">AI product manager</h1>
+  <p id="headline">I find the work AI can take off people's plates, ship it, and measure whether it helped.</p>
+  <div class="cta" id="cta"><button id="workBtn">See my work, no walking</button><span class="contact" id="contactTop"></span></div>
+  <p class="proto">Or take a walk: every glowing tower is a case study you can step inside.<span class="draftonly"> Prototype: case studies are drafts with sections still to fill.</span></p>
+</header>
+<div id="topBtns"><button id="listBtn2" aria-label="My work, as a plain list">Work</button><button class="ghost" id="mapBtn" aria-controls="mapBox" aria-expanded="false">Map <small id="mapCount"></small></button></div>
+<aside id="mapBox" aria-label="City map">
+  <canvas id="map" width="240" height="480" aria-label="Map of the city. Click a tower to travel there."></canvas>
+  <div id="stars" aria-hidden="true"></div>
+  <p id="count">0 of 5 builds visited</p>
+</aside>
+<div id="keys" aria-hidden="true"><span><b>W A S D</b> walk</span><span><b>Shift</b> run</span><span><b>Space</b> jump, hold for higher</span><span><b>Push into a wall</b> climb, Space to kick off</span><span><b>Hold F</b> swing, let go to fling</span><span><b>Drag</b> look</span><span><b>Click</b> the street to walk there</span><span><b>E</b> go in</span></div>
+<div id="stick" hidden aria-hidden="true"><div id="knob"></div></div>
+<button id="swingBtn" hidden aria-label="Hold to web-swing">Swing<small>hold</small></button>
+<button id="jumpBtn" hidden aria-label="Jump">Jump</button>
+<p id="skip" hidden>Click or press any key to skip</p>
+<div id="toast" hidden role="status"></div>
+<nav class="dock" aria-label="Project tour">
+  <button class="arrow ghost" id="prev" aria-label="Previous building">&#8249;</button>
+  <div class="card" id="card" aria-live="polite"><div><b id="cardName">6 buildings</b><span id="cardLine">One per shipped project. Walk to a glowing door, or take the tour</span></div><button id="enter">Start tour</button></div>
+  <button class="arrow ghost" id="next" aria-label="Next building">&#8250;</button>
+  <button class="ghost" id="listBtn">List</button>
+</nav>
+<div class="sheet" id="list" hidden role="dialog" aria-modal="true" aria-labelledby="listTitle">
+  <div class="panel">
+    <div class="listhead"><h2 id="listTitle">All projects</h2><button class="ghost" id="closeList">Close</button></div>
+    <ul class="list" id="listItems"></ul>
+    <h3 class="lovehead">Things I love</h3>
+    <ul class="list" id="loveItems"></ul>
+    <p class="note listnote draftonly">Prototype. Build dates come from Vercel (15 Dec 2026) and case study facts from your GitHub repos (16 Dec 2026).</p>
+  </div>
+</div>
+<div class="sheet" id="work" hidden role="dialog" aria-modal="true" aria-labelledby="workTitle">
+  <button class="ghost x" id="wX" aria-label="Back to the city">&#10005;</button>
+  <div class="panel">
+    <div class="listhead"><h2 id="workTitle">My work</h2><button class="ghost" id="closeWork">Back to the city</button></div>
+    <p class="wlead" id="workLead"></p>
+    <div class="contact wcontact" id="contactWork"></div>
+    <ol class="cases" id="workItems"></ol>
+    <p class="note wnote" id="workNote"></p>
+  </div>
+</div>
+<div class="sheet" id="page" hidden role="dialog" aria-modal="true" aria-labelledby="pName">
+  <button class="ghost x" id="pX" aria-label="Walk back out">&#10005;</button>
+  <article class="panel">
+    <div class="paint" id="pPaint"><h2 id="pName"></h2><span class="badge" id="pBadge" hidden></span></div>
+    <div class="body">
+      <p class="line" id="pLine"></p>
+      <dl class="glance" id="pGlance"></dl>
+      <div class="cs" id="pCase"></div>
+      <ul class="tags" id="pTags"></ul>
+      <dl class="facts" id="pFacts"></dl>
+      <div class="row"><a class="btn" id="pLive" target="_blank" rel="noopener noreferrer">Try it live</a><button class="ghost" id="pBack">Walk back out</button><button class="ghost" id="pNext">Next building &#8250;</button></div>
+      <p class="note" id="pNote"></p>
+    </div>
+  </article>
+</div>
+<div class="sheet" id="spot" hidden role="dialog" aria-modal="true" aria-labelledby="sName">
+  <button class="ghost x" id="sX" aria-label="Back to the street">&#10005;</button>
+  <article class="panel">
+    <div class="paint" id="sPaint"><h2 id="sName"></h2></div>
+    <div class="body">
+      <p class="line" id="sLine"></p>
+      <p id="sAbout"></p>
+      <ul class="tags" id="sTags"></ul>
+      <div class="row"><button class="ghost" id="sBack">Back to the street</button><button class="ghost" id="sNext">Next place &#8250;</button></div>
+      <p class="note draftonly">Draft text written from your list of interests. Change any line.</p>
+    </div>
+  </article>
+</div>
+<div id="loading"><div><svg class="sky" viewBox="0 0 280 110" aria-hidden="true"><circle class="moon" cx="198" cy="34" r="15"/><path class="ln" d="M6 92h22V70h10v-16h6v16h12V50l8-10 8 10v42h10V62h14v-8h6v8h8v30h10V40l6-14 6 14v52h12V58h16v34h8V66h10l6-8 6 8v26h14V48h4V36h6v12h4v44h16V70h12v22h24"/><path class="ln water" d="M4 98c40-5 90 5 136 0s96-5 136 0"/><path class="ln water" d="M30 105c30-3 60 3 90 0s60-3 90 0"/></svg><h2>Mixing the paint</h2><p id="stage">Loading the 3D engine</p><div class="brush"><i id="bar"></i></div></div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}
+</script>
+<script type="module">
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('touch', touch);
+// phones: the map folds into a button at the top so the street stays in view
+function setMap(open) { document.body.classList.toggle('mapOpen', open); $('mapBtn').setAttribute('aria-expanded', String(open)); }
+$('mapBtn').addEventListener('click', () => setMap(!document.body.classList.contains('mapOpen')));
+const compact = matchMedia('(max-width: 640px), (max-height: 500px)');
+const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) <= 4;
+const letters = (el, text) => { el.innerHTML = [...text].map((ch, i) => ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`).join(''); };
+const progress = (p, msg) => { $('bar').style.setProperty('--p', p + '%'); if (msg) $('stage').textContent = msg; };
+letters($('title'), 'AI product manager');
+let ABOUT = { draft: true }, CASES = {}, SECTIONS = [];
+const filled = (v) => v !== null && v !== undefined && v !== '';
+function linkOk(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
+function contactHTML() {
+  const out = [];
+  const one = (label, href, todo) => { if (href) out.push(`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`); else if (ABOUT.draft) out.push(`<span class="todo" title="${esc(todo)}">${label} (to add)</span>`); };
+  one('CV', linkOk(ABOUT.cv) ? ABOUT.cv : '', 'Add a link to your CV');
+  one('LinkedIn', linkOk(ABOUT.linkedin) ? ABOUT.linkedin : '', 'Add your LinkedIn link');
+  const em = typeof ABOUT.email === 'string' && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(ABOUT.email) ? 'mailto:' + ABOUT.email : '';
+  if (em) out.push(`<a href="${esc(em)}">Email</a>`); else if (ABOUT.draft) out.push('<span class="todo">Email (to add)</span>');
+  return out.join('');
+}
+function applyAbout() {
+  if (ABOUT.role) { letters($('title'), ABOUT.role); $('title').setAttribute('aria-label', ABOUT.role); }
+  if (ABOUT.headline) $('headline').textContent = ABOUT.headline;
+  $('contactTop').innerHTML = contactHTML(); $('contactWork').innerHTML = contactHTML();
+}
+const caseOf = (p) => CASES[p.id] || null;
+function toFill(cs) { if (!cs) return 0; let n = SECTIONS.filter(([k]) => !filled(cs[k])).length; for (const k of ['role', 'ai', 'metric']) if (!filled(cs[k])) n++; return n; }
+function renderWork() {
+  $('workLead').textContent = (ABOUT.headline || '') + ' Each case study covers the problem, why AI, what I built, how I measured it and the trade-offs.';
+  const list = PROJECTS.map((p, i) => [p, i]).filter(([p]) => caseOf(p));
+  $('workItems').innerHTML = list.map(([p, i], k) => {
+    const cs = caseOf(p), left = toFill(cs);
+    const meta = [['AI used', cs.ai], ['Result', cs.metric], ['My role', cs.role]].filter(([, v]) => filled(v) || ABOUT.draft)
+      .map(([l, v]) => `<span><b>${l}:</b> ${filled(v) ? esc(v) : '<i>to add</i>'}</span>`).join('');
+    const live = p.live && linkOk(p.live) ? `<a class="btn ghostish" href="${esc(p.live)}" target="_blank" rel="noopener noreferrer">Try it live</a>` : '';
+    return `<li style="--i:${k};--c:${esc(p.col)}"><h3>${esc(p.name)}</h3><p>${esc(filled(cs.problem) ? cs.problem : p.line)}</p><div class="meta">${meta}</div>
+      <div class="row"><button data-i="${i}">Read the case study</button>${live}</div>${ABOUT.draft && left ? `<p class="left">${left} parts still to write</p>` : ''}</li>`;
+  }).join('');
+  $('workNote').textContent = ABOUT.draft ? 'Draft preview. Parts marked "to add" are waiting for your words, and only show while this is a draft.' : '';
+}
+let workOpen = false, pageFromWork = false;
+function openWork() {
+  renderWork(); workOpen = true; const w = $('work'); w.hidden = true; void w.offsetWidth; w.hidden = false; w.scrollTop = 0;
+  ($('wX').offsetParent ? $('wX') : $('closeWork')).focus({ preventScroll: true });
+  if (location.hash !== '#work') { try { history.replaceState(null, '', '#work'); } catch (e) {} }
+}
+function closeWork() {
+  if (!workOpen || document.body.classList.contains('flat')) return; workOpen = false; $('work').hidden = true;
+  if (location.hash === '#work') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+}
+$('workItems').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const i = +b.dataset.i;
+  if (!document.body.classList.contains('flat')) { closeWork(); pageFromWork = true; }
+  if (W) W.jump(i); showPage(i); // straight to the page, no walk
+});
+$('workBtn').addEventListener('click', openWork);
+$('closeWork').addEventListener('click', closeWork);
+$('wX').addEventListener('click', closeWork);
+$('work').addEventListener('click', (e) => { if (e.target.id === 'work') closeWork(); });
+let PROJECTS = [];
+let W = null; // the 3D world, when it runs
+let cur = -1, pageOpen = null, near = -1, busy = '';
+let PLACES = [], spotOpen = -1, nearP = -1;
+
+// buildings visited, kept on this device
+const seen = new Set();
+try { (JSON.parse(localStorage.getItem('painted-city-seen') || '[]')).forEach((id) => seen.add(id)); } catch (e) {}
+const shipped = (p) => p.vercel.length > 0 || !!p.ship;
+const builds = () => PROJECTS.filter(shipped);
+function setCount() {
+  const list = builds(), n = list.filter((p) => seen.has(p.id)).length, t = list.length;
+  $('count').textContent = n === t ? `All ${t} builds visited` : `${n} of ${t} builds visited`;
+  $('stars').innerHTML = list.map((p) => `<i class="${seen.has(p.id) ? 'on' : ''}">&#9733;</i>`).join('');
+  $('mapCount').textContent = `${n}/${t}\u2605`;
+}
+function markSeen(p) {
+  if (!shipped(p) || seen.has(p.id)) return false;
+  seen.add(p.id);
+  try { localStorage.setItem('painted-city-seen', JSON.stringify([...seen])); } catch (e) {}
+  setCount();
+  return builds().every((b) => seen.has(b.id));
+}
+let toastT = 0;
+function toast(msg) {
+  const t = $('toast'); t.hidden = true; void t.offsetWidth;
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200);
+}
+
+function paintBand(p) {
+  return `repeating-linear-gradient(115deg, ${p.col}ee 0 14px, ${p.col}aa 14px 22px, #f2c23055 22px 25px, ${p.col}cc 25px 40px),
+    radial-gradient(circle at 82% 30%, #fff3c4 0 18px, #f2c23088 19px 40px, transparent 41px),
+    linear-gradient(#123a8a, #0b1a3f)`;
+}
+
+function renderList() {
+  $('listItems').innerHTML = PROJECTS.map((p, i) =>
+    `<li style="--i:${i}"><button data-i="${i}"><i style="background:${esc(p.col)}">${seen.has(p.id) ? '&#9733;' : ''}</i><div><b>${esc(p.name)}</b><span>${esc(p.line)}${p.deployed ? ` · last shipped ${esc(p.deployed)}` : ''}</span></div></button></li>`).join('');
+}
+function renderLoves() {
+  $('loveItems').innerHTML = PLACES.map((pl, j) =>
+    `<li style="--i:${PROJECTS.length + j}"><button data-j="${j}"><i style="background:${esc(pl.col)}"></i><div><b>${esc(pl.name)}</b><span>${esc(pl.line)}</span></div></button></li>`).join('');
+}
+$('loveItems').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-j]'); if (!b) return;
+  closeList(); if (W) W.visitPlace(+b.dataset.j, true); else showSpot(+b.dataset.j);
+});
+function showSpot(j) {
+  const pl = PLACES[j]; if (!pl) return;
+  spotOpen = j;
+  letters($('sName'), pl.name); $('sName').setAttribute('aria-label', pl.name);
+  $('sLine').textContent = pl.line; $('sAbout').textContent = pl.about;
+  $('sTags').innerHTML = pl.items.map((t) => `<li>${esc(t)}</li>`).join('');
+  $('sPaint').style.setProperty('--band', paintBand(pl));
+  const sp = $('spot'); sp.hidden = true; void sp.offsetWidth; sp.hidden = false; sp.scrollTop = 0; $('sX').focus({ preventScroll: true });
+}
+function hideSpot() { if (spotOpen < 0) return; spotOpen = -1; $('spot').hidden = true; }
+$('sBack').addEventListener('click', hideSpot);
+$('sX').addEventListener('click', hideSpot);
+$('sNext').addEventListener('click', () => { const n = (spotOpen + 1) % PLACES.length; hideSpot(); if (W) W.visitPlace(n, true); else showSpot(n); });
+$('spot').addEventListener('click', (e) => { if (e.target.id === 'spot') hideSpot(); });
+$('listItems').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  closeList(); goIn(+b.dataset.i, true);
+});
+function openList() { renderList(); renderLoves(); $('list').hidden = false; $('closeList').focus(); }
+function closeList() { $('list').hidden = true; }
+$('listBtn').addEventListener('click', openList);
+$('listBtn2').addEventListener('click', () => { setMap(false); openWork(); });
+$('closeList').addEventListener('click', closeList);
+$('list').addEventListener('click', (e) => { if (e.target.id === 'list') closeList(); });
+
+function showPage(i) {
+  const p = PROJECTS[i]; pageOpen = i; cur = i; setCard();
+  letters($('pName'), p.name); $('pName').setAttribute('aria-label', p.name);
+  $('pLine').textContent = p.line;
+  const cs = caseOf(p);
+  if (cs) {
+    const g = [['My role', cs.role], ['AI used', cs.ai], ['Result', cs.metric], ['Status', cs.status]].filter(([, v]) => filled(v) || ABOUT.draft);
+    $('pGlance').innerHTML = g.map(([l, v]) => `<div><dt>${l}</dt><dd class="${filled(v) ? '' : 'todo'}">${filled(v) ? esc(v) : 'To add'}</dd></div>`).join('');
+    $('pGlance').hidden = !g.length;
+    $('pCase').innerHTML = SECTIONS.filter(([k]) => filled(cs[k]) || ABOUT.draft).map(([k, h, hint]) =>
+      `<section class="${filled(cs[k]) ? 'done' : ''}"><h3>${esc(h)}</h3><p class="${filled(cs[k]) ? '' : 'todo'}">${filled(cs[k]) ? esc(cs[k]) : 'To write: ' + esc(hint)}</p></section>`).join('');
+  } else {
+    $('pGlance').hidden = true;
+    $('pCase').innerHTML = `<p>${esc(p.about)}</p>`;
+  }
+  $('pTags').innerHTML = p.tags.map((t) => `<li>${esc(t)}</li>`).join('');
+  $('pPaint').style.setProperty('--band', paintBand(p));
+  const badge = $('pBadge');
+  badge.hidden = !shipped(p); badge.textContent = seen.has(p.id) ? 'Visited before' : 'New visit';
+  if (p.vercel.length) {
+    $('pFacts').innerHTML = `<h3>Build facts</h3>
+      <dt>Vercel project${p.vercel.length > 1 ? 's' : ''}</dt><dd>${p.vercel.map(esc).join(' and ')}</dd>
+      <dt>Built with</dt><dd>${esc(p.framework)}</dd>
+      <dt>Last shipped</dt><dd>${esc(p.deployed)}</dd>`;
+    $('pFacts').hidden = false;
+  } else if (p.ship) {
+    $('pFacts').innerHTML = `<h3>Build facts</h3>
+      <dt>Shipped on</dt><dd>${esc(p.ship.where)}</dd>
+      <dt>Built with</dt><dd>${esc(p.ship.framework)}</dd>`;
+    $('pFacts').hidden = false;
+  } else $('pFacts').hidden = true;
+  const live = $('pLive');
+  if (p.live && /^https:\/\//.test(p.live)) { live.href = p.live; live.hidden = false; } else { live.removeAttribute('href'); live.hidden = true; }
+  $('pNote').textContent = !ABOUT.draft ? '' : cs ? 'Draft case study. Only what your code and docs show is written; the rest waits for your words.'
+    : p.placeholder && p.vercel.length ? 'Placeholder text. Send me a line or two about this project.' : '';
+  // restart the entrance animations
+  const pg = $('page'); pg.hidden = true; void pg.offsetWidth; pg.hidden = false;
+  pg.scrollTop = 0; $('pX').focus({ preventScroll: true });
+  if (location.hash !== '#' + p.id) { try { history.replaceState(null, '', '#' + p.id); } catch (e) {} }
+  if (markSeen(p)) setTimeout(() => toast(`You've visited all ${builds().length} builds. Thanks for the walk!`), 600);
+  if (W) W.refreshSeen();
+}
+function hidePage(then) {
+  if (pageOpen === null) return;
+  const i = pageOpen; pageOpen = null;
+  $('page').hidden = true;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (pageFromWork && !then) { pageFromWork = false; if (W) W.back(i); else $('fade').style.opacity = 0; openWork(); return; }
+  pageFromWork = false;
+  if (W) W.back(i, then); else $('fade').style.opacity = 0;
+}
+$('pBack').addEventListener('click', () => hidePage());
+$('pX').addEventListener('click', () => hidePage());
+$('pNext').addEventListener('click', () => {
+  const n = (pageOpen + 1) % PROJECTS.length;
+  if (pageFromWork || document.body.classList.contains('flat')) { if (W) W.jump(n); showPage(n); return; }
+  hidePage(() => { cur = n; setCard(true); W && W.visit(n); });
+});
+$('page').addEventListener('click', (e) => { if (e.target.id === 'page') hidePage(); });
+
+function setCard(anim) {
+  const card = $('card');
+  let name, line, btn;
+  if (busy === 'entering') { name = 'Opening the door'; line = PROJECTS[cur] ? PROJECTS[cur].name : ''; btn = 'Step inside'; }
+  else if (near >= 0) { const p = PROJECTS[near]; name = `At ${p.name}'s door`; line = touch ? 'Tap Step inside to go in' : 'Press E or Step inside to go in'; btn = 'Step inside'; }
+  else if (nearP >= 0 && PLACES[nearP]) { const pl = PLACES[nearP]; name = `At ${pl.name}`; line = pl.line; btn = 'Look inside'; }
+  else if (cur >= 0) { const p = PROJECTS[cur]; name = p.name; line = p.line + (p.deployed ? ` · last shipped ${p.deployed}` : ''); btn = 'Walk in'; }
+  else return;
+  card.classList.toggle('near', near >= 0 || nearP >= 0);
+  if ($('cardName').textContent !== name) {
+    $('cardName').textContent = name; $('cardLine').textContent = line;
+    if (anim !== false && !reduce) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  } else $('cardLine').textContent = line;
+  $('enter').textContent = btn;
+}
+function goIn(i, fast) { if (W) W.goIn(i, fast); else showPage(i); }
+$('enter').addEventListener('click', () => {
+  if (near >= 0) goIn(near);
+  else if (nearP >= 0) showSpot(nearP);
+  else if (cur < 0) { cur = 0; setCard(); W && W.visit(0); }
+  else goIn(cur);
+});
+$('next').addEventListener('click', () => { cur = (cur + 1) % PROJECTS.length; setCard(); W && W.visit(cur); });
+$('prev').addEventListener('click', () => { cur = (cur - 1 + PROJECTS.length) % PROJECTS.length; setCard(); W && W.visit(cur); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else closeList(); } });
+
+function fromHash() {
+  const id = location.hash.slice(1);
+  if (id === 'work') { if (!workOpen) openWork(); return; }
+  const i = PROJECTS.findIndex((p) => p.id === id);
+  if (i >= 0 && pageOpen !== i) { if (W) W.jump(i); showPage(i); }
+  else if (i < 0 && pageOpen !== null) hidePage();
+}
+addEventListener('hashchange', fromHash);
+
+function flat(msg) {
+  document.body.classList.add('flat'); document.body.classList.remove('intro');
+  $('loading').classList.add('done');
+  renderList();
+  renderLoves(); $('list').hidden = false; $('closeList').hidden = true;
+  if (msg) $('listTitle').textContent = msg;
+  if (PROJECTS.length) { renderWork(); workOpen = true; $('work').hidden = false; }
+}
+
+// words painted on the plaza where you start
+async function groundWords() {
+  try { await Promise.race([document.fonts.load('80px "Caveat Brush"'), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  let g = null; try { g = c.getContext('2d'); } catch (e) {}
+  if (!g) return null;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round';
+  const paintText = (txt, size, y) => { g.font = `${size}px "Caveat Brush", cursive`; g.lineWidth = size * 0.14; g.strokeStyle = 'rgba(8,18,48,.75)'; g.strokeText(txt, 512, y); g.fillStyle = '#ffe07a'; g.fillText(txt, 512, y); };
+  paintText(touch ? 'Walk with the stick' : 'Walk with W A S D', 112, 120);
+  paintText('find a glowing door and step inside', 70, 250);
+  g.beginPath(); g.moveTo(512, 320); g.lineTo(512, 490); g.moveTo(450, 385); g.lineTo(512, 320); g.lineTo(574, 385);
+  g.lineWidth = 34; g.strokeStyle = 'rgba(8,18,48,.75)'; g.stroke();
+  g.lineWidth = 18; g.strokeStyle = '#ffe07a'; g.stroke();
+  return c;
+}
+
+// building names, lettered like New York signs
+function signCanvas(text, kind, col) {
+  const c = document.createElement('canvas');
+  let g = null; try { g = c.getContext('2d'); } catch (e) {}
+  if (!g) return null;
+  const up = text.toUpperCase();
+  if (kind === 'plaque') {
+    c.width = 1024; c.height = 220;
+    const bg = g.createLinearGradient(0, 0, 0, 220); bg.addColorStop(0, '#3a2a18'); bg.addColorStop(1, '#22180e');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 220);
+    g.strokeStyle = '#c99a3e'; g.lineWidth = 6; g.strokeRect(14, 14, 996, 192);
+    g.lineWidth = 2; g.strokeRect(26, 26, 972, 168);
+    let size = 128; g.font = `700 ${size}px Cinzel, "Trajan Pro", Georgia, serif`;
+    if ('letterSpacing' in g) g.letterSpacing = '14px';
+    while (g.measureText(up).width > 900 && size > 60) { size -= 6; g.font = `700 ${size}px Cinzel, "Trajan Pro", Georgia, serif`; }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(up, 515, 118);
+    const gold = g.createLinearGradient(0, 60, 0, 170); gold.addColorStop(0, '#fff0b8'); gold.addColorStop(.5, '#e9b44c'); gold.addColorStop(1, '#a8741f');
+    g.fillStyle = gold; g.fillText(up, 512, 114);
+    return c;
+  }
+  if (kind === 'blade') {
+    const n = up.length; c.width = 220; c.height = 120 + n * 150;
+    g.fillStyle = '#0f1630'; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(10, 10, c.width - 20, c.height - 20);
+    g.fillStyle = '#ffe9a6';
+    for (let y = 34; y < c.height - 20; y += 34) { for (const x of [26, c.width - 26]) { g.beginPath(); g.arc(x, y, 5, 0, 6.283); g.fill(); } }
+    g.font = '150px "Bebas Neue", Impact, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#ffb02e'; g.shadowBlur = 22; g.fillStyle = '#ffd65a';
+    [...up].forEach((ch, i) => g.fillText(ch, c.width / 2, 72 + i * 150 + 8));
+    return c;
+  }
+  // roof: neon letters on an open frame, transparent between them
+  c.width = 1400; c.height = 300;
+  let size = 250; g.font = `${size}px "Bebas Neue", Impact, "Arial Narrow", sans-serif`;
+  if ('letterSpacing' in g) g.letterSpacing = '10px';
+  while (g.measureText(up).width > 1300 && size > 120) { size -= 10; g.font = `${size}px "Bebas Neue", Impact, "Arial Narrow", sans-serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = 'rgba(30,34,46,.95)'; g.lineWidth = 10;
+  g.beginPath(); g.moveTo(30, 270); g.lineTo(1370, 270); g.moveTo(30, 288); g.lineTo(1370, 288); g.stroke();
+  for (let x = 30; x < 1370; x += 60) { g.beginPath(); g.moveTo(x, 270); g.lineTo(x + 30, 288); g.stroke(); }
+  g.lineJoin = 'round'; g.lineWidth = 22; g.strokeStyle = '#141a33'; g.strokeText(up, 700, 140);
+  g.shadowColor = col; g.shadowBlur = 40; g.fillStyle = '#ffe28a'; g.fillText(up, 700, 140);
+  g.shadowBlur = 0; g.lineWidth = 5; g.strokeStyle = col; g.strokeText(up, 700, 140);
+  return c;
+}
+
+// hand-painted signs for the places I love, in a desi truck-art style
+function placeCanvas(pl, part) {
+  const c = document.createElement('canvas');
+  let g = null; try { g = c.getContext('2d'); } catch (e) {}
+  if (!g) return null;
+  const R = rng([...pl.id + part].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7));
+  const loud = ['#ff3d7f', '#ffd23f', '#2ec4b6', '#ff8c1a', '#7b2cbf', '#3a86ff', '#06d6a0', '#ef233c'];
+  const disp = (px) => `${px}px "Rozha One", "Bebas Neue", Georgia, serif`;
+  const fit = (text, max, size, font = disp) => { g.font = font(size); while (g.measureText(text).width > max && size > 20) { size -= 4; g.font = font(size); } return size; };
+  const border = (W, H, band) => {
+    // a band of bright triangles, then a row of dots, the way trucks and shop boards are painted
+    g.fillStyle = '#1b1030'; g.fillRect(0, 0, W, H);
+    const tri = band * 0.9;
+    let k = 0;
+    const run = (x0, y0, dx, dy, n, flip) => { for (let i = 0; i < n; i++, k++) { const x = x0 + dx * i, y = y0 + dy * i; g.fillStyle = loud[k % loud.length]; g.beginPath(); if (dy === 0) { g.moveTo(x, flip ? y + band : y); g.lineTo(x + dx, flip ? y + band : y); g.lineTo(x + dx / 2, flip ? y : y + band); } else { g.moveTo(flip ? x + band : x, y); g.lineTo(flip ? x + band : x, y + dy); g.lineTo(flip ? x : x + band, y + dy / 2); } g.fill(); } };
+    const nx = Math.floor(W / tri), ny = Math.floor(H / tri);
+    run(0, 0, W / nx, 0, nx, false); run(0, H - band, W / nx, 0, nx, true);
+    run(0, 0, 0, H / ny, ny, false); run(W - band, 0, 0, H / ny, ny, true);
+    g.fillStyle = '#fff3c4';
+    for (let x = band + 14; x < W - band - 6; x += 26) { g.beginPath(); g.arc(x, band + 10, 4, 0, 6.283); g.arc(x, H - band - 10, 4, 0, 6.283); g.fill(); }
+  };
+  const flower = (x, y, r, col) => { g.fillStyle = col; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.45, r * 0.25, a, 0, 6.283); g.fill(); } g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, r * 0.28, 0, 6.283); g.fill(); };
+  const loudText = (text, x, y, size, fill = '#fff3c4') => {
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = disp(size);
+    g.fillStyle = '#1b1030'; g.fillText(text, x + size * 0.06, y + size * 0.07);
+    g.lineWidth = size * 0.12; g.strokeStyle = '#1b1030'; g.strokeText(text, x, y);
+    g.fillStyle = fill; g.fillText(text, x, y);
+  };
+  if (part === 'board') {
+    const W = pl.cx !== undefined ? 1024 : 640, H = pl.cx !== undefined ? 300 : 220; c.width = W; c.height = H;
+    border(W, H, 26);
+    const bg = g.createLinearGradient(0, 40, 0, H - 40); bg.addColorStop(0, pl.col); bg.addColorStop(1, '#2a1240');
+    g.fillStyle = bg; g.fillRect(44, 44, W - 88, H - 88);
+    flower(74, H / 2, 26, '#ff3d7f'); flower(W - 74, H / 2, 26, '#2ec4b6');
+    const up = pl.name.toUpperCase();
+    const s = fit(up, W - 230, W > 700 ? 118 : 74);
+    loudText(up, W / 2, H / 2 - (W > 700 ? 18 : 14), s);
+    g.font = `600 ${W > 700 ? 30 : 22}px Figtree, Arial, sans-serif`; g.fillStyle = '#ffd23f';
+    g.fillText(pl.kind === 'bridge' ? 'To Mumbai  →' : pl.line, W / 2, H - (W > 700 ? 70 : 58));
+    return c;
+  }
+  if (part === 'inscription') {
+    c.width = 1024; c.height = 160;
+    g.fillStyle = '#b97a50'; g.fillRect(0, 0, 1024, 160);
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,220,180' : '90,50,30'},${0.05 + R() * 0.08})`; g.fillRect(R() * 1024, R() * 160, 6 + R() * 40, 2 + R() * 4); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = disp(96); if ('letterSpacing' in g) g.letterSpacing = '18px';
+    g.fillStyle = 'rgba(60,30,15,.65)'; g.fillText('DELHI', 512, 86);
+    g.fillStyle = 'rgba(255,225,190,.35)'; g.fillText('DELHI', 510, 82);
+    return c;
+  }
+  if (part === 'marquee') {
+    c.width = 1024; c.height = 200;
+    g.fillStyle = '#fbf3dc'; g.fillRect(0, 0, 1024, 200);
+    g.fillStyle = '#d6336c'; g.fillRect(0, 0, 1024, 26); g.fillRect(0, 174, 1024, 26);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1b1030';
+    g.font = '70px "Bebas Neue", Impact, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px';
+    g.fillText('NOW SHOWING  •  SERIES  •  FILMS  •  ROMCOMS', 512, 102);
+    return c;
+  }
+  if (part === 'billboard') {
+    c.width = 1024; c.height = 400;
+    const bg = g.createLinearGradient(0, 0, 1024, 400); bg.addColorStop(0, '#ffd23f'); bg.addColorStop(1, '#ff8c1a');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 400);
+    g.strokeStyle = '#1b1030'; g.lineWidth = 14; g.strokeRect(7, 7, 1010, 386);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#1b1030';
+    const bs = fit('STOPS THE SCROLL.', 900, 150, (px) => `${px}px "Bebas Neue", Impact, sans-serif`);
+    g.font = `${bs}px "Bebas Neue", Impact, sans-serif`; g.fillText('GOOD COPY', 60, 190);
+    g.fillStyle = '#d6336c'; g.fillText('STOPS THE SCROLL.', 60, 330);
+    g.font = '600 34px Figtree, Arial, sans-serif'; g.fillStyle = '#1b1030'; g.textAlign = 'right'; g.fillText('The Copy Desk', 990, 372);
+    return c;
+  }
+  if (part === 'mural') {
+    // swirling night sky in short strokes, painted fresh, not copied from any canvas
+    c.width = 1024; c.height = 700;
+    g.save(); g.scale(1, 700 / 880);
+    const bg = g.createLinearGradient(0, 0, 0, 880); bg.addColorStop(0, '#0c2a6b'); bg.addColorStop(0.7, '#1f4fa0'); bg.addColorStop(1, '#16305e');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 880);
+    const vort = [[380, 300, 170], [700, 240, 130], [180, 180, 110]];
+    const flow = (x, y) => { let a = 0.15 * Math.sin(y / 90) ; for (const [vx, vy, vr] of vort) { const dx = x - vx, dy = y - vy, d = Math.hypot(dx, dy); const w = Math.exp(-(d * d) / (vr * vr * 2.2)); a = a * (1 - w) + (Math.atan2(dy, dx) + Math.PI / 2) * w; } return a; };
+    const cols = ['#e9f0ff', '#9cc3ff', '#3f7be0', '#f6d66b', '#6aa4ff', '#2a5bc0'];
+    g.lineCap = 'round';
+    for (let i = 0; i < 2600; i++) {
+      let x = R() * 1024, y = R() * 640;
+      g.strokeStyle = cols[Math.floor(R() * cols.length)]; g.globalAlpha = 0.55 + R() * 0.4; g.lineWidth = 3 + R() * 5;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { const a = flow(x, y); x += Math.cos(a) * 7; y += Math.sin(a) * 7; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    // stars with halos and a crescent moon
+    for (const [sx, sy, r] of [[120, 90, 30], [520, 110, 24], [860, 120, 40], [300, 470, 22], [640, 430, 26], [930, 360, 20]]) {
+      for (let k = 4; k >= 0; k--) { g.fillStyle = k ? `rgba(246,214,107,${0.12 + 0.05 * (4 - k)})` : '#fff6c8'; g.beginPath(); g.arc(sx, sy, r * (0.4 + k * 0.35), 0, 6.283); g.fill(); }
+    }
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(880, 120, 52, 0, 6.283); g.fill();
+    g.fillStyle = '#1f4fa0'; g.beginPath(); g.arc(902, 104, 46, 0, 6.283); g.fill();
+    // rooftops of a small town and one flame-shaped tree
+    g.fillStyle = '#0d1a33';
+    g.beginPath(); g.moveTo(0, 880); let x = 0; while (x < 1024) { const w = 50 + R() * 70, h = 60 + R() * 90; g.lineTo(x, 880 - h); g.lineTo(x + w / 2, 880 - h - 30); g.lineTo(x + w, 880 - h); x += w; } g.lineTo(1024, 880); g.fill();
+    for (let i = 0; i < 80; i++) { g.fillStyle = '#ffd23f'; g.fillRect(R() * 1024, 760 + R() * 100, 8, 10); }
+    g.fillStyle = '#10261c'; g.beginPath(); g.moveTo(120, 880); g.bezierCurveTo(60, 700, 150, 520, 150, 330); g.bezierCurveTo(190, 520, 260, 700, 200, 880); g.fill();
+    g.strokeStyle = '#2c5a3c'; g.lineWidth = 6; for (let i = 0; i < 40; i++) { const yy = 360 + R() * 500; g.beginPath(); g.moveTo(150 + (R() - 0.5) * 60, yy); g.quadraticCurveTo(160, yy - 30, 150 + (R() - 0.5) * 40, yy - 60); g.stroke(); }
+    // a tattoo-flash rose and a sketchbook corner
+    g.restore();
+    g.font = '600 30px Figtree, Arial, sans-serif'; g.fillStyle = '#fff3c4'; g.textAlign = 'right'; g.fillText('Starry Studio', 1000, 684);
+    return c;
+  }
+  if (part === 'window') {
+    c.width = 1024; c.height = 512;
+    const bg = g.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#5a3418'); bg.addColorStop(1, '#2a160c');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 512);
+    const warm = g.createRadialGradient(512, 160, 40, 512, 220, 520); warm.addColorStop(0, 'rgba(255,214,120,.55)'); warm.addColorStop(1, 'rgba(255,214,120,0)');
+    g.fillStyle = warm; g.fillRect(0, 0, 1024, 512);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const label = (t, x, y, s = 30, col = '#fff3c4') => { g.font = `700 ${s}px Figtree, Arial, sans-serif`; g.fillStyle = col; g.fillText(t, x, y); };
+    const k = pl.kind;
+    if (k === 'cinema') {
+      [['CHAI FOR TWO', '#ff3d7f'], ['SEASON 2', '#3a86ff'], ['MONSOON MIXTAPE', '#ff8c1a']].forEach(([t, col], i) => {
+        const x = 60 + i * 320; g.fillStyle = col; g.fillRect(x, 50, 260, 400);
+        g.fillStyle = '#1b1030'; g.fillRect(x + 14, 64, 232, 300);
+        g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x + 130, 200, 60, 0, 6.283); g.fill();
+        if (i !== 1) { g.fillStyle = '#ff3d7f'; g.beginPath(); g.moveTo(x + 130, 250); g.bezierCurveTo(x + 60, 190, x + 100, 140, x + 130, 175); g.bezierCurveTo(x + 160, 140, x + 200, 190, x + 130, 250); g.fill(); }
+        else { g.fillStyle = '#fff3c4'; g.fillRect(x + 90, 160, 80, 80); g.fillStyle = '#1b1030'; g.beginPath(); g.moveTo(x + 118, 180); g.lineTo(x + 150, 200); g.lineTo(x + 118, 220); g.fill(); }
+        g.font = '44px "Bebas Neue", Impact, sans-serif'; g.fillStyle = '#fff3c4'; g.fillText(t, x + 130, 405);
+      });
+    } else if (k === 'records') {
+      for (let i = 0; i < 7; i++) { const x = 90 + i * 140, y = 220 + (i % 2) * 50; g.fillStyle = '#111018'; g.beginPath(); g.arc(x, y, 80, 0, 6.283); g.fill(); g.strokeStyle = '#2c2a3a'; g.lineWidth = 2; for (let r = 30; r < 78; r += 8) { g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke(); } g.fillStyle = loud[i % loud.length]; g.beginPath(); g.arc(x, y, 24, 0, 6.283); g.fill(); }
+      label('NOW PLAYING  ♫  ON LOOP', 512, 440, 40, '#ffd23f');
+    } else if (k === 'library') {
+      for (let row = 0; row < 3; row++) { let x = 40; const y = 40 + row * 150; g.fillStyle = '#3a2010'; g.fillRect(30, y + 120, 964, 14); while (x < 980) { const w = 18 + R() * 30, h = 80 + R() * 40; g.fillStyle = loud[Math.floor(R() * loud.length)]; g.fillRect(x, y + 120 - h, w - 3, h); g.fillStyle = 'rgba(255,243,196,.6)'; g.fillRect(x + 3, y + 120 - h + 12, w - 9, 4); x += w; } }
+      g.fillStyle = '#fff3c4'; g.fillRect(360, 170, 304, 170); g.strokeStyle = '#8a4fd1'; g.lineWidth = 8; g.strokeRect(360, 170, 304, 170);
+      label('Poems • Shayari', 512, 225, 34, '#1b1030'); label('Wiki rabbit holes →', 512, 285, 28, '#8a4fd1');
+    } else if (k === 'gallery') {
+      const frames = [[50, 60, 280, 200], [370, 40, 280, 240], [690, 60, 280, 200], [130, 300, 220, 170], [420, 310, 200, 160], [680, 300, 240, 170]];
+      frames.forEach(([x, y, w, h], i) => {
+        g.fillStyle = '#e0a93a'; g.fillRect(x - 10, y - 10, w + 20, h + 20); g.fillStyle = i % 2 ? '#f4ead0' : '#173a7a'; g.fillRect(x, y, w, h);
+        g.strokeStyle = i % 2 ? '#2a2530' : '#f6d66b'; g.lineWidth = 4; g.lineCap = 'round';
+        for (let s = 0; s < 22; s++) { const cx = x + w / 2 + (R() - 0.5) * w * 0.6, cy = y + h / 2 + (R() - 0.5) * h * 0.6, r = 10 + R() * 40; g.beginPath(); g.arc(cx, cy, r, R() * 6, R() * 6 + 2); g.stroke(); }
+      });
+      label('Art • Sketches • Tattoo flash', 512, 492, 26, '#ffd23f');
+    } else if (k === 'agency') {
+      for (let i = 0; i < 3; i++) { const x = 50 + i * 150; g.fillStyle = '#1b1030'; g.fillRect(x, 50, 120, 230); g.fillStyle = '#f4ead0'; g.fillRect(x + 8, 62, 104, 206); g.fillStyle = '#3a86ff'; g.fillRect(x + 16, 74, 88, 40); g.fillStyle = '#c9c2b0'; for (let r = 0; r < 4; r++) g.fillRect(x + 16, 126 + r * 26, 88 - r * 12, 12); g.fillStyle = '#ff3d7f'; g.fillRect(x + 16, 236, 88, 22); }
+      let y0 = [40, 40, 40]; const cw = 140;
+      for (let i = 0; i < 12; i++) { const col = i % 3, h = 60 + R() * 90; if (y0[col] + h > 470) continue; g.fillStyle = loud[(i * 3) % loud.length]; g.fillRect(520 + col * (cw + 14), y0[col], cw, h); y0[col] += h + 12; }
+      label('UX sketches', 245, 320, 30); label('Mood boards', 750, 490, 26, '#ffd23f'); label('Ads • Copy', 245, 380, 34, '#ffd23f');
+    } else if (k === 'showroom') {
+      g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(60, 230); g.lineTo(110, 160); g.lineTo(250, 150); g.lineTo(320, 200); g.lineTo(360, 205); g.lineTo(360, 240); g.lineTo(60, 240); g.fill();
+      g.fillStyle = '#111'; for (const x of [120, 300]) { g.beginPath(); g.arc(x, 245, 30, 0, 6.283); g.fill(); }
+      g.strokeStyle = '#f4ead0'; g.lineWidth = 10; for (const x of [470, 620]) { g.beginPath(); g.arc(x, 220, 45, 0, 6.283); g.stroke(); }
+      g.beginPath(); g.moveTo(470, 220); g.lineTo(540, 150); g.lineTo(620, 220); g.moveTo(540, 150); g.lineTo(580, 150); g.stroke();
+      g.fillStyle = '#e0a93a'; g.beginPath(); g.arc(780, 200, 60, 0, 6.283); g.fill(); g.fillStyle = '#f4ead0'; g.beginPath(); g.arc(780, 200, 48, 0, 6.283); g.fill();
+      g.strokeStyle = '#1b1030'; g.lineWidth = 5; g.beginPath(); g.moveTo(780, 200); g.lineTo(780, 165); g.moveTo(780, 200); g.lineTo(805, 210); g.stroke();
+      g.fillStyle = '#2a2530'; g.fillRect(765, 110, 30, 30); g.fillRect(765, 260, 30, 30);
+      g.fillStyle = '#1b1030'; g.fillRect(880, 140, 70, 130); g.fillStyle = '#3a86ff'; g.fillRect(886, 150, 58, 106);
+      g.fillStyle = '#2a2530'; g.fillRect(140, 330, 300, 120); g.fillStyle = '#2ec4b6'; g.fillRect(152, 342, 276, 96); g.fillStyle = '#2a2530'; g.fillRect(110, 450, 360, 16);
+      label('Cars • Bikes • Watches • Gadgets', 720, 400, 32, '#ffd23f');
+    }
+    // glass glare and a painted frame
+    g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(380, 0); g.lineTo(140, 512); g.lineTo(0, 512); g.fill();
+    g.strokeStyle = '#1b1030'; g.lineWidth = 22; g.strokeRect(0, 0, 1024, 512);
+    return c;
+  }
+  return null;
+}
+
+// a deterministic random for the crowd
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+async function start() {
+  progress(12, 'Loading the 3D engine');
+  { const m = await import('./projects.js'); PROJECTS = m.PROJECTS; ABOUT = m.ABOUT || ABOUT; CASES = m.CASES || {}; SECTIONS = m.SECTIONS || []; }
+  document.body.classList.toggle('draft', !!ABOUT.draft);
+  applyAbout(); renderList(); setCount();
+  try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
+  renderLoves();
+  const [mod, chr, THREE] = await Promise.all([import('./world.js'), import('./character.js'), import('three')]);
+  progress(55, 'Painting the city');
+  await new Promise((r) => setTimeout(r, 30));
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: low, powerPreference: 'high-performance' }); }
+  catch (e) { flat('Projects'); return; }
+  let shaderFailed = false;
+  renderer.debug.onShaderError = () => { shaderFailed = true; };
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75));
+  renderer.setSize(innerWidth, innerHeight, false);
+  const world = mod.createWorld({ renderer, width: innerWidth, height: innerHeight, low, reduce, places: PLACES });
+  const { camera, heroes } = world;
+  const el = renderer.domElement;
+  camera.fov = innerWidth < 640 ? 68 : 58; camera.updateProjectionMatrix(); world.setSize(innerWidth, innerHeight);
+  progress(80, 'Lighting the lamps');
+
+  // you, and the people out for a walk
+  const me = chr.makeHero(world);
+  world.scene.add(me.root);
+  const crowd = chr.makeCrowd(world, low ? 3 : 8, rng(11));
+  const P = { x: 0, z: 84, y: 0, vy: 0, h: Math.PI, vx: 0, vz: 0, speed: 0, run: false };
+  const pv = new THREE.Vector3();
+  const nav = world.navGrid(0.5, 0.3);
+  if (touch) { $('stick').hidden = false; $('swingBtn').hidden = false; $('jumpBtn').hidden = false; }
+
+  // web-swinging: a line from your wrist to a tall wall ahead, then a pendulum
+  let swing = null;
+  const webG = new THREE.CylinderGeometry(0.016, 0.016, 1, 5); webG.translate(0, 0.5, 0);
+  const webM = new THREE.Mesh(webG, world.paint('#f3ecd6', { glow: 0.6, dab: 3, fresh: true }));
+  webM.visible = false; webM.frustumCulled = false; world.scene.add(webM);
+  const handV = new THREE.Vector3(), webD = new THREE.Vector3(), upV = new THREE.Vector3(0, 1, 0);
+  let swingTip = 0, fHeld = false, swingAgain = 0, burst = 0;
+  // climbing and jumping
+  let climb = null, jumpHeld = false, coyote = 0, pushT = 0;
+  function jump() {
+    if (busy || seq || travel || pageOpen !== null || spotOpen >= 0 || intro) return;
+    jumpHeld = true;
+    if (climb) { // kick off the wall
+      P.vx = climb.nx * 5; P.vz = climb.nz * 5; P.vy = 6.8; P.h = Math.atan2(climb.nx, climb.nz); climb = null; walking(); return;
+    }
+    if (swing) return;
+    if (P.y <= world.floorAt(P.x, P.z, P.y) + 0.02 || coyote > 0) { P.vy = 6.4; coyote = 0; walking(); }
+  }
+  function startClimb(s, nx, nz) {
+    climb = { s, nx, nz, rate: 0 }; P.vx = P.vz = P.vy = 0; path = null; flag = null; pushT = 0;
+    if (nx) P.x = (nx > 0 ? s[1] : s[0]) + nx * 0.31; else P.z = (nz > 0 ? s[3] : s[2]) + nz * 0.31;
+    P.h = Math.atan2(-nx, -nz); walking();
+  }
+  function climbStep(dt, gx, gz, run) {
+    const c = climb, s = c.s, tx = -c.nz, tz = c.nx;
+    const up = -(gx * c.nx + gz * c.nz), side = gx * tx + gz * tz;
+    c.rate = Math.abs(up) > 0.2 ? up : 0;
+    P.vy = c.rate * (run ? 3.4 : 2.3);
+    P.y += P.vy * dt;
+    if (Math.abs(side) > 0.3) { // shuffle along the wall, and let go past its corner
+      const px = P.x + tx * side * 1.5 * dt, pz = P.z + tz * side * 1.5 * dt;
+      const along = c.nx ? pz : px, lo = c.nx ? s[2] : s[0], hi = c.nx ? s[3] : s[1];
+      if (along < lo - 0.1 || along > hi + 0.1) { climb = null; P.vx = tx * side * 2; P.vz = tz * side * 2; P.vy = 0; return; }
+      P.x = px; P.z = pz; if (!c.rate) c.rate = 0.6;
+    }
+    if (P.y >= s[5] - 0.35) { // over the top: pull yourself up onto the roof
+      P.y = s[5]; P.x -= c.nx * 0.7; P.z -= c.nz * 0.7; P.vy = 0; climb = null; return;
+    }
+    const f = world.floorAt(P.x, P.z, P.y);
+    if (P.y <= f && up < -0.3) { P.y = f; P.vy = 0; climb = null; P.vx = c.nx * 1.5; P.vz = c.nz * 1.5; }
+    else if (P.y < f) P.y = f;
+  }
+  // walk, fall and land against real walls and roofs
+  function moveBody(dt, gx, gz, grounded) {
+    const y0 = P.y; let hitWall = false;
+    for (const ax of [0, 1]) {
+      const d = (ax ? P.vz : P.vx) * dt; if (!d) continue;
+      const nx = ax ? P.x : P.x + d, nz = ax ? P.z + d : P.z;
+      if (!world.onIsland(nx, nz)) { if (ax) P.vz = 0; else P.vx = 0; continue; }
+      const sb = world.hitAt(nx, P.y, nz);
+      if (!sb) { P.x = nx; P.z = nz; continue; }
+      if (grounded && sb[5] - P.y <= 0.45) { P.y = sb[5]; P.x = nx; P.z = nz; continue; } // a kerb or a step
+      hitWall = true;
+      const n = ax ? [0, d > 0 ? -1 : 1] : [d > 0 ? -1 : 1, 0];
+      const into = -(gx * n[0] + gz * n[1]);
+      if (into > 0.55 && sb[5] - P.y > 0.9 && (!grounded || (!path && (pushT += dt) > 0.18))) { startClimb(sb, n[0], n[1]); return; }
+      if (ax) P.vz = 0; else P.vx = 0;
+    }
+    if (!hitWall) pushT = 0;
+    const f0 = world.floorAt(P.x, P.z, P.y);
+    if (P.vy !== 0 || P.y > f0 + 0.001) {
+      P.y += P.vy * dt;
+      const f = world.floorAt(P.x, P.z, Math.max(P.y, y0));
+      if (P.y <= f) { if (P.vy < -14) me.land(); P.y = f; P.vy = 0; }
+    }
+  }
+  // a gold splash where the line sticks
+  const burstM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), world.paint('#ffe08a', { glow: 1, dab: 2, fresh: true }));
+  burstM.visible = false; world.scene.add(burstM);
+  const fov0 = () => (innerWidth < 640 ? 68 : 58);
+  let speedK = 0;
+  function startSwing() {
+    if (swing || busy || pageOpen !== null || spotOpen >= 0 || intro || seq) return;
+    let fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw);
+    const sp = Math.hypot(P.vx, P.vz); if (sp > 1) { fx = P.vx / sp; fz = P.vz / sp; }
+    const a = world.anchor(P.x, P.y, P.z, fx, fz);
+    if (!a) { if (now0() - swingTip > 2500) { swingTip = now0(); toast('Nothing tall enough to swing from here. Face a taller building.'); } return; }
+    path = null; flag = null; walking();
+    climb = null;
+    const L = Math.hypot(a.x - P.x, a.y - (P.y + 1), a.z - P.z), ground = P.y - world.floorAt(P.x, P.z, P.y) < 0.3;
+    // from the street: a hop and a short reel so the line lifts you; in the air: keep every bit of speed
+    swing = { a, L, Lmin: ground ? Math.max(3.5, L * 0.72) : L, reel: ground ? 0.35 : 0,
+      vx: P.vx + fx * (ground ? 3 : 1), vy: ground ? 5.5 : P.vy, vz: P.vz + fz * (ground ? 3 : 1), fx, fz, t: 0, passed: false };
+    burst = 1; burstM.position.set(a.x, a.y, a.z);
+  }
+  function endSwing(boost) {
+    if (!swing) return;
+    const sp = Math.hypot(swing.vx, swing.vz);
+    // let go: keep the momentum, add a little lift, and flip when you're flying fast
+    P.vx = swing.vx * (boost ? 1.08 : 1); P.vz = swing.vz * (boost ? 1.08 : 1); P.vy = boost ? Math.max(swing.vy, 0) + 3.2 : 0;
+    if (boost && sp > 9 && P.y - world.floorAt(P.x, P.z, P.y) > 2 && !reduce) me.flip();
+    swing = null; webM.visible = false;
+  }
+  const now0 = () => performance.now();
+  const speedEl = $('speed');
+
+  // the follow camera: orbit around you, never through a wall
+  const C = { yaw: 0, pitch: 0.2, dist: 3.4, cur: 3.4, tx: 0, ty: 0.95, tz: 84 };
+  const dir = new THREE.Vector3(), tgt = new THREE.Vector3();
+  function camPose(yaw, pitch, dist, x, y, z, out) {
+    dir.set(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    let d = dist;
+    for (let s = 0.3; s <= dist; s += 0.12) {
+      const px = x - dir.x * s, py = y - dir.y * s, pz = z - dir.z * s;
+      if (py < 0.15 || world.blocked(px, py, pz, 0.2)) { d = Math.max(0.45, s - 0.25); break; }
+    }
+    out.set(x - dir.x * d, Math.max(0.2, y - dir.y * d), z - dir.z * d);
+    return d;
+  }
+
+  // labels over each project tower
+  const labels = heroes.map((h, i) => {
+    const b = document.createElement('button'); b.className = 'label';
+    b.innerHTML = `<span style="animation-delay:${-i * 0.5}s">${esc(h.p.name)}</span>`;
+    b.setAttribute('aria-label', `Go into ${h.p.name}`);
+    b.addEventListener('click', () => goIn(i));
+    b.addEventListener('pointerenter', () => { h.hover = 1; });
+    b.addEventListener('pointerleave', () => { h.hover = 0; });
+    $('labels').appendChild(b); return b;
+  });
+  function refreshSeen() { heroes.forEach((h, i) => labels[i].classList.toggle('seen', seen.has(h.p.id))); }
+
+  // finding a way through the streets
+  const cellOf = (x, z) => [Math.floor((x - nav.x0) / nav.cell), Math.floor((z - nav.z0) / nav.cell)];
+  const ok = (i, j) => i >= 0 && j >= 0 && i < nav.w && j < nav.h && nav.data[j * nav.w + i] === 1;
+  function snap(i, j) {
+    if (ok(i, j)) return [i, j];
+    for (let r = 1; r < 12; r++) for (let a = -r; a <= r; a++) for (const [di, dj] of [[a, -r], [a, r], [-r, a], [r, a]]) if (ok(i + di, j + dj)) return [i + di, j + dj];
+    return null;
+  }
+  function los(ax, az, bx, bz) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / (nav.cell * 0.5));
+    for (let k = 1; k < n; k++) { const [i, j] = cellOf(ax + (bx - ax) * k / n, az + (bz - az) * k / n); if (!ok(i, j)) return false; }
+    return true;
+  }
+  function findPath(sx, sz, tx, tz) {
+    const s = snap(...cellOf(sx, sz)), t = snap(...cellOf(tx, tz));
+    if (!s || !t) return null;
+    const Wd = nav.w, N = Wd * nav.h, si = s[1] * Wd + s[0], ti = t[1] * Wd + t[0];
+    const g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+    const hf = [], hi = [];
+    const push = (f, i) => { hf.push(f); hi.push(i); let c = hf.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (hf[p] <= hf[c]) break; [hf[p], hf[c]] = [hf[c], hf[p]]; [hi[p], hi[c]] = [hi[c], hi[p]]; c = p; } };
+    const pop = () => { const r = hi[0]; const lf = hf.pop(), li = hi.pop(); if (hf.length) { hf[0] = lf; hi[0] = li; let c = 0; for (;;) { const l = 2 * c + 1, rr = l + 1; let m = c; if (l < hf.length && hf[l] < hf[m]) m = l; if (rr < hf.length && hf[rr] < hf[m]) m = rr; if (m === c) break; [hf[m], hf[c]] = [hf[c], hf[m]]; [hi[m], hi[c]] = [hi[c], hi[m]]; c = m; } } return r; };
+    const H = (i) => { const dx = Math.abs(i % Wd - t[0]), dy = Math.abs(((i / Wd) | 0) - t[1]); return dx + dy - 0.586 * Math.min(dx, dy); };
+    g[si] = 0; push(H(si), si);
+    let it = 0;
+    while (hf.length && it++ < 120000) {
+      const c = pop(); if (closed[c]) continue; closed[c] = 1;
+      if (c === ti) break;
+      const ci = c % Wd, cj = (c / Wd) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ni = ci + di, nj = cj + dj;
+        if (!ok(ni, nj) || (di && dj && (!ok(ci + di, cj) || !ok(ci, cj + dj)))) continue;
+        const n = nj * Wd + ni, ng = g[c] + (di && dj ? 1.414 : 1);
+        if (ng < g[n]) { g[n] = ng; from[n] = c; push(ng + H(n), n); }
+      }
+    }
+    if (si !== ti && from[ti] < 0) return null;
+    const cells = []; for (let c = ti; c >= 0; c = from[c]) { cells.push(c); if (c === si) break; }
+    cells.reverse();
+    const pts = cells.map((c) => [nav.x0 + (c % Wd + 0.5) * nav.cell, nav.z0 + (((c / Wd) | 0) + 0.5) * nav.cell]);
+    if (world.walkable(tx, tz, 0.3)) pts.push([tx, tz]);
+    // straighten the zig-zags
+    const out = [[sx, sz]]; let a = [sx, sz], k = 0;
+    while (k < pts.length - 1) { let j = pts.length - 1; while (j > k + 1 && !los(a[0], a[1], pts[j][0], pts[j][1])) j--; out.push(pts[j]); a = pts[j]; k = j; }
+    if (out.length === 1 && pts.length) out.push(pts[pts.length - 1]);
+    let len = 0; for (let q = 1; q < out.length; q++) len += Math.hypot(out[q][0] - out[q - 1][0], out[q][1] - out[q - 1][1]);
+    return { pts: out, len };
+  }
+  function nearestWalkable(x, z) {
+    if (world.walkable(x, z, 0.3)) return [x, z];
+    for (let r = 0.5; r < 30; r += 0.5) for (let a = 0; a < 16; a++) {
+      const nx = x + Math.cos(a / 16 * 6.283) * r, nz = z + Math.sin(a / 16 * 6.283) * r;
+      if (world.walkable(nx, nz, 0.3)) return [nx, nz];
+    }
+    return [0, 84];
+  }
+
+  // walking along a path, then doing something at the end
+  let path = null;
+  function walkPath(pp, done) { path = { pts: pp.pts, k: 1, run: pp.len > 9, done, stuck: 0 }; walking(); }
+
+  // big jumps: lift over the rooftops and come down somewhere else
+  let travel = null;
+  const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  function travelTo(x, z, h, done) {
+    path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0;
+    const yaw = h + Math.PI;
+    const end = new THREE.Vector3(); camPose(yaw, 0.2, 3.4, x, 0.95, z, end);
+    if (reduce) { P.x = x; P.z = z; P.h = h; C.yaw = yaw; C.pitch = 0.2; C.tx = x; C.tz = z; done && done(); return; }
+    const start = camera.position.clone(), look0 = new THREE.Vector3(C.tx, C.ty, C.tz);
+    const d = Math.hypot(x - P.x, z - P.z);
+    travel = { start, end, look0, look1: new THREE.Vector3(x, 0.95, z), apex: Math.min(70, 18 + d * 0.45), t: 0, dur: Math.min(3.2, 1.6 + d / 60), x, z, h, yaw, moved: false, done };
+    busy = 'travel';
+  }
+  function arrival(i) {
+    const h = heroes[i], s = h.p.bx < 0 ? 1 : -1;
+    const [x, z] = nearestWalkable(h.p.bx + s * 8.75, h.p.bz + 2.2);
+    return { x, z, h: Math.atan2(h.p.bx + s * 3 - x, h.p.bz - z) };
+  }
+  // choose the door you can reach soonest
+  function bestDoor(i) {
+    let best = null;
+    for (const d of heroes[i].doors) {
+      const pp = findPath(P.x, P.z, d.x, d.z);
+      if (pp && (!best || pp.len < best.pp.len)) best = { d, pp };
+    }
+    return best;
+  }
+
+  // walking in through a door
+  let seq = null;
+  function enterDoor(i, d) {
+    path = null; busy = 'entering'; cur = i; near = -1; setCard();
+    world.setDoor(i, d.side, 1);
+    seq = { kind: 'in', i, d, t: 0, h0: P.h, h1: Math.atan2(-d.side, 0), yaw0: C.yaw, yaw1: d.side * Math.PI / 2 };
+    if (reduce) { $('fade').style.opacity = 0.95; showPage(i); seq = null; me.root.visible = false; busy = 'inside'; }
+  }
+  function exitDoor(i, then) {
+    const d = heroes[i].doors.find((q) => Math.abs(q.wall - P.x) < 1.5) || heroes[i].doors[1];
+    world.setDoor(i, d.side, 1);
+    P.x = d.wall - d.side * 0.1; P.z = d.z; P.h = Math.atan2(d.side, 0); P.vx = P.vz = 0;
+    C.yaw = d.side * Math.PI / 2; C.pitch = 0.16; C.tx = d.x; C.tz = d.z;
+    me.root.visible = true;
+    seq = { kind: 'out', i, d, t: 0, then };
+    busy = 'exiting';
+    $('fade').style.opacity = 0;
+    if (reduce) { P.x = d.x; seq = null; busy = ''; world.setDoor(i, d.side, 0); then && then(); }
+  }
+
+  const api = {
+    refreshSeen,
+    // tour stop: land across the avenue from the building, facing its door
+    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); setCard(); }); },
+    // go into a building from wherever you are
+    goIn(i, fast) {
+      if (busy === 'entering' || busy === 'inside') return;
+      cur = i; setCard(); walking();
+      const b = bestDoor(i);
+      if (!b) { const a = arrival(i); travelTo(a.x, a.z, a.h, () => api.goIn(i)); return; }
+      if (b.pp.len > (fast ? 14 : 60)) {
+        const [x, z] = nearestWalkable(b.d.x + b.d.side * 2.6, b.d.z + 1.5);
+        travelTo(x, z, Math.atan2(b.d.x - x, b.d.z - z), () => { const p2 = findPath(P.x, P.z, b.d.x, b.d.z); if (p2) walkPath(p2, () => enterDoor(i, b.d)); else enterDoor(i, b.d); });
+      } else walkPath(b.pp, () => enterDoor(i, b.d));
+    },
+    jump(i) {
+      const d = heroes[i].doors[1];
+      P.x = d.x; P.z = d.z; P.h = Math.atan2(-d.side, 0); C.yaw = d.side * Math.PI / 2; C.tx = d.x; C.tz = d.z; C.cur = C.dist;
+      travel = null; path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0; me.root.visible = false; busy = 'inside'; skipIntro();
+    },
+    back(i, then) { exitDoor(i, then); },
+    // fly to one of the places I love and face it
+    visitPlace(j, show) {
+      const sp = world.spots[j]; if (!sp) return;
+      const [x, z] = nearestWalkable(sp.x, sp.z);
+      const tx = sp.fx !== undefined ? sp.fx : sp.gx, tz = sp.fx !== undefined ? sp.cz : sp.gz;
+      walking();
+      travelTo(x, z, Math.atan2(tx - x, tz - z), () => { me.land(); setCard(); if (show) showSpot(j); });
+    },
+  };
+
+  // keys
+  const keys = new Set();
+  const typing = (e) => e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
+  let moved = 0;
+  const walking = () => document.body.classList.add('walking');
+  addEventListener('keydown', (e) => {
+    if (intro) { skipIntro(); return; }
+    if (pageOpen !== null || spotOpen >= 0 || typing(e) || !$('list').hidden) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') { e.preventDefault(); if (!e.repeat) { fHeld = true; startSwing(); } return; }
+    if (k === ' ') { e.preventDefault(); if (!e.repeat) jump(); return; }
+    if (/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|shift)$/.test(k)) {
+      keys.add(k); if (k !== 'shift') { walking(); path = null; } if (k.startsWith('arrow')) e.preventDefault();
+    } else if ((k === 'e' || (k === 'enter' && (e.target === document.body || e.target === el))) && (near >= 0 || nearP >= 0)) {
+      e.preventDefault(); if (near >= 0) goIn(near); else showSpot(nearP);
+    }
+  });
+  addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ') jumpHeld = false; if (k === 'f') { fHeld = false; endSwing(true); } });
+  addEventListener('blur', () => { keys.clear(); fHeld = false; endSwing(true); });
+  $('prompt').addEventListener('click', () => { if (touch) $('enter').click(); });
+  { const jb = $('jumpBtn');
+    jb.addEventListener('pointerdown', (e) => { e.preventDefault(); jb.classList.add('on'); try { jb.setPointerCapture(e.pointerId); } catch (er) {} jump(); });
+    const up = () => { jb.classList.remove('on'); jumpHeld = false; }; jb.addEventListener('pointerup', up); jb.addEventListener('pointercancel', up); }
+  { const sb = $('swingBtn');
+    sb.addEventListener('pointerdown', (e) => { sb.classList.add('on'); e.preventDefault(); try { sb.setPointerCapture(e.pointerId); } catch (er) {} fHeld = true; startSwing(); });
+    const up = () => { sb.classList.remove('on'); fHeld = false; endSwing(true); }; sb.addEventListener('pointerup', up); sb.addEventListener('pointercancel', up); }
+
+  // drag to look around, click a tower to go in, click the street to walk there
+  const ndc = new THREE.Vector2(); let down = null, hovered = null, lastDrag = -9;
+  const toNdc = (e) => { const r = el.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+  const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  const pointers = new Map(); let pinch = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (intro) { skipIntro(); return; }
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); down = null; return; }
+    down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId, moved: false };
+    try { el.setPointerCapture(e.pointerId); } catch (er) {}
+    el.classList.add('drag');
+  });
+  let lastMove = 0;
+  el.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) C.dist = Math.max(1.6, Math.min(9, C.dist * pinch / d)); pinch = d; return;
+    }
+    if (down && e.pointerId === down.id) {
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.moved = true;
+      if (down.moved && !seq) {
+        const k = 3.4 / Math.max(innerHeight, 400);
+        C.yaw -= (e.clientX - down.lx) * k;
+        C.pitch = Math.max(-0.22, Math.min(1.1, C.pitch + (e.clientY - down.ly) * k));
+        lastDrag = performance.now(); walking();
+      }
+      down.lx = e.clientX; down.ly = e.clientY;
+      return;
+    }
+    if (e.pointerType !== 'mouse' || performance.now() - lastMove < 70) return;
+    lastMove = performance.now(); toNdc(e);
+    const id = world.pick(ndc);
+    if (id !== hovered) { hovered = id; heroes.forEach((h, i) => labels[i].classList.toggle('on', h.p.id === id)); el.style.cursor = id ? 'pointer' : ''; }
+  });
+  const endDrag = (e) => {
+    pointers.delete(e.pointerId); if (pointers.size < 2) pinch = 0;
+    el.classList.remove('drag');
+    if (!down || e.pointerId !== down.id) return;
+    const mv = down.moved; down = null;
+    if (mv || busy || e.type === 'pointercancel') return;
+    toNdc(e);
+    const id = world.pick(ndc); const i = heroes.findIndex((h) => h.p.id === id);
+    if (i >= 0) { goIn(i); return; }
+    ray.setFromCamera(ndc, camera);
+    if (ray.ray.intersectPlane(groundPlane, hit) && Math.hypot(hit.x - P.x, hit.z - P.z) < 90) {
+      const pp = findPath(P.x, P.z, hit.x, hit.z);
+      if (pp) { walkPath(pp); flag = { x: hit.x, z: hit.z, t: 0 }; }
+    }
+  };
+  let flag = null;
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault(); if (intro) { skipIntro(); return; }
+    C.dist = Math.max(1.6, Math.min(9, C.dist * (1 + e.deltaY * 0.0012)));
+  }, { passive: false });
+
+  // touch stick: push it the way you want to go
+  const joy = { x: 0, y: 0, id: null };
+  if (touch) {
+    const st = $('stick'), kn = $('knob');
+    const moveKnob = (e) => {
+      const r = st.getBoundingClientRect(), R = r.width / 2;
+      let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+      const m = Math.hypot(dx, dy); if (m > R * 0.72) { dx *= R * 0.72 / m; dy *= R * 0.72 / m; }
+      joy.x = dx / (R * 0.72); joy.y = dy / (R * 0.72);
+      kn.style.transform = `translate(${dx}px,${dy}px)`;
+    };
+    st.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; st.classList.add('live'); try { st.setPointerCapture(e.pointerId); } catch (er) {} moveKnob(e); walking(); path = null; });
+    st.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) moveKnob(e); });
+    const release = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; st.classList.remove('live'); kn.style.transform = ''; };
+    st.addEventListener('pointerup', release); st.addEventListener('pointercancel', release);
+  }
+
+  // the minimap
+  const map = $('map'); let mg = null; try { mg = map.getContext('2d'); } catch (e) {}
+  const MX = (x) => (x + 48) / 96 * map.width, MZ = (z) => (z + 100) / 196 * map.height;
+  let mapT = 0;
+  function drawMap(now) {
+    if (!mg) return;
+    const w = map.width, hh = map.height;
+    mg.clearRect(0, 0, w, hh);
+    mg.fillStyle = '#16346f'; mg.fillRect(0, 0, w, hh);
+    mg.strokeStyle = 'rgba(160,200,255,.18)'; mg.lineWidth = 2;
+    const off = (now / 200) % 14;
+    for (let y = -14 + off; y < hh; y += 14) { mg.beginPath(); mg.moveTo(0, y); mg.bezierCurveTo(w * .3, y - 5, w * .7, y + 5, w, y); mg.stroke(); }
+    mg.fillStyle = '#3b3a52';
+    mg.beginPath();
+    if (mg.roundRect) mg.roundRect(MX(-44), MZ(-96), MX(44) - MX(-44), MZ(92) - MZ(-96), 14); else mg.rect(MX(-44), MZ(-96), MX(44) - MX(-44), MZ(92) - MZ(-96));
+    mg.fill();
+    mg.fillStyle = '#2f6b45'; mg.fillRect(MX(-11.5), MZ(-84), MX(11.5) - MX(-11.5), MZ(-48) - MZ(-84));
+    mg.strokeStyle = 'rgba(242,194,48,.5)'; mg.lineWidth = 2.5;
+    for (const x of [-39, -26, -13, 0, 13, 26, 39]) { mg.beginPath(); mg.moveTo(MX(x), MZ(-94)); mg.lineTo(MX(x), MZ(77)); mg.stroke(); }
+    mg.strokeStyle = 'rgba(242,194,48,.18)'; mg.lineWidth = 1.2;
+    for (let z = -88; z <= 72; z += 8) { mg.beginPath(); mg.moveTo(MX(-40), MZ(z)); mg.lineTo(MX(40), MZ(z)); mg.stroke(); }
+    mg.fillStyle = 'rgba(242,194,48,.25)'; mg.fillRect(MX(-40), MZ(77), MX(40) - MX(-40), MZ(90) - MZ(77));
+    // your planned route
+    if (path) {
+      mg.setLineDash([5, 5]); mg.strokeStyle = '#fff3c4'; mg.lineWidth = 2.5; mg.beginPath(); mg.moveTo(MX(P.x), MZ(P.z));
+      for (let q = path.k; q < path.pts.length; q++) mg.lineTo(MX(path.pts[q][0]), MZ(path.pts[q][1]));
+      mg.stroke(); mg.setLineDash([]);
+    }
+    const pulse = 1 + Math.sin(now / 300) * 0.12;
+    heroes.forEach((h, i) => {
+      const x = MX(h.p.bx), y = MZ(h.p.bz), s = 15 * (i === cur ? pulse : 1);
+      mg.fillStyle = h.p.col; mg.strokeStyle = i === cur ? '#fff3c4' : '#081230'; mg.lineWidth = 3;
+      mg.beginPath(); mg.rect(x - s / 2, y - s / 2, s, s); mg.fill(); mg.stroke();
+      if (seen.has(h.p.id)) { mg.fillStyle = '#ffe07a'; mg.font = 'bold 22px Figtree, sans-serif'; mg.textAlign = 'center'; mg.fillText('★', x, y - 12); }
+    });
+    world.spots.forEach((sp) => {
+      const x = MX(sp.fx !== undefined ? sp.cx : sp.gx), y = MZ(sp.fx !== undefined ? sp.cz : sp.gz);
+      mg.fillStyle = sp.pl.col; mg.strokeStyle = '#081230'; mg.lineWidth = 2;
+      mg.beginPath(); mg.arc(x, y, 5.5, 0, 6.283); mg.fill(); mg.stroke();
+    });
+    const px = MX(P.x), pz = MZ(P.z);
+    mg.save(); mg.translate(px, pz); mg.rotate(Math.PI - P.h);
+    mg.fillStyle = 'rgba(255,224,122,.25)'; mg.beginPath(); mg.arc(0, 0, 14 * pulse, 0, 6.283); mg.fill();
+    mg.fillStyle = '#ffffff'; mg.strokeStyle = '#081230'; mg.lineWidth = 2.5;
+    mg.beginPath(); mg.moveTo(0, -12); mg.lineTo(8, 9); mg.lineTo(0, 4); mg.lineTo(-8, 9); mg.closePath(); mg.fill(); mg.stroke();
+    mg.restore();
+  }
+  map.addEventListener('click', (e) => {
+    if (busy) return;
+    if (compact.matches) setTimeout(() => setMap(false), 250);
+    const r = map.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * map.width, y = (e.clientY - r.top) / r.height * map.height;
+    let best = -1, bd = 26;
+    heroes.forEach((h, i) => { const d = Math.hypot(MX(h.p.bx) - x, MZ(h.p.bz) - y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { cur = best; setCard(); api.visit(best); return; }
+    let bp = -1, bpd = 12;
+    world.spots.forEach((sp, j) => { const d = Math.hypot(MX(sp.fx !== undefined ? sp.cx : sp.gx) - x, MZ(sp.fx !== undefined ? sp.cz : sp.gz) - y); if (d < bpd) { bpd = d; bp = j; } });
+    if (bp >= 0) { api.visitPlace(bp, true); return; }
+    // anywhere else on the island: fly there
+    const wx = x / map.width * 96 - 48, wz = y / map.height * 196 - 100;
+    const [nx, nz] = nearestWalkable(wx, wz);
+    walking(); travelTo(nx, nz, P.h);
+  });
+
+  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); });
+
+  // which door are you standing at?
+  function nearDoor() {
+    if (busy || swing || P.y > 0.3) return -1;
+    let best = -1, bd = 1.7;
+    heroes.forEach((h, i) => h.doors.forEach((d) => { const q = Math.hypot(P.x - d.x, P.z - d.z); if (q < bd) { bd = q; best = i; } }));
+    return best;
+  }
+
+  function nearPlace() {
+    if (busy || swing || P.y > 0.3 || pageOpen !== null) return -1;
+    let best = -1, bd = 2.3;
+    world.spots.forEach((sp, j) => { const q = Math.hypot(P.x - sp.x, P.z - sp.z); if (q < bd) { bd = q; best = j; } });
+    return best;
+  }
+
+  // the opening flight down into the plaza
+  let intro = null;
+  function skipIntro() {
+    if (!intro) return;
+    intro = null; $('skip').hidden = true;
+    document.body.classList.remove('intro');
+    setTimeout(() => me.wave(), 300);
+  }
+
+  const v = new THREE.Vector3(), camGoal = new THREE.Vector3();
+  const angLerp = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
+  let last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
+  function frame(now) {
+    if (dead) return;
+    requestAnimationFrame(frame);
+    const raw = (now - last) / 1000;
+    const dt = Math.min(0.05, raw); last = now;
+    // if this device can't keep up, drop the heavy paint passes once
+    if (!first && !intro && !travel && document.visibilityState === 'visible' && postOn) {
+      perf.t += raw; perf.n++;
+      if (perf.t > 3) { if (perf.t / perf.n > 1 / 28 && world.setPost) { world.setPost(false); postOn = false; } perf.t = 0; perf.n = 0; }
+    }
+
+    // where you want to go this frame
+    let ix = 0, iy = 0, run = keys.has('shift');
+    if (!busy && pageOpen === null && spotOpen < 0) {
+      if (keys.has('w') || keys.has('arrowup')) iy += 1;
+      if (keys.has('s') || keys.has('arrowdown')) iy -= 1;
+      if (keys.has('d') || keys.has('arrowright')) ix += 1;
+      if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
+      if (joy.x || joy.y) { ix += joy.x; iy -= joy.y; if (Math.hypot(joy.x, joy.y) > 0.92) run = true; }
+    }
+    let gx = 0, gz = 0;
+    const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw);
+    if (ix || iy) {
+      path = null; flag = null;
+      const m = Math.max(1, Math.hypot(ix, iy));
+      gx = (fx * iy + -fz * ix) / m; gz = (fz * iy + fx * ix) / m;
+    } else if (path && !busy) {
+      const wp = path.pts[path.k], dx = wp[0] - P.x, dz = wp[1] - P.z, d = Math.hypot(dx, dz);
+      run = path.run;
+      if (d < 0.22) { path.k++; if (path.k >= path.pts.length) { const done = path.done; path = null; flag = null; done && done(); } }
+      else { gx = dx / d; gz = dz / d; if (d < 0.8 && path.k === path.pts.length - 1) { gx *= d / 0.8 + 0.2; gz *= d / 0.8 + 0.2; } }
+    }
+    const spd = run ? 5.4 : 2.5;
+    const bx = P.x, bz = P.z;
+    if ((swing || climb) && (busy || seq || travel)) { swing = null; climb = null; webM.visible = false; }
+    const floorNow = world.floorAt(P.x, P.z, P.y);
+    const grounded = !swing && !climb && P.y <= floorNow + 0.02 && P.vy <= 0;
+    if (grounded) { P.y = floorNow; P.vy = 0; coyote = 0.12; } else coyote = Math.max(0, coyote - dt);
+    if (swing) {
+      const a = swing.a; swing.t += dt;
+      // heavier on the way down than on the way up, so the arc has weight
+      let vx = swing.vx, vy = swing.vy - 18 * dt, vz = swing.vz;
+      { const v2 = Math.hypot(vx, vy, vz), drag = Math.max(0, 1 - 0.012 * v2 * dt); vx *= drag; vy *= drag; vz *= drag; }
+      // pump only through the low part of the arc, like kicking on a playground swing; steer a little
+      const low = P.y + 1 < a.y - swing.L * 0.6 ? 1 : 0.25;
+      vx += (swing.fx * 7 * low + gx * 2.5) * dt; vz += (swing.fz * 7 * low + gz * 2.5) * dt;
+      if (swing.t < swing.reel) { // off the street: reel in, so the line lifts you
+        const dx = a.x - P.x, dy = a.y - (P.y + 1), dz = a.z - P.z, dd = Math.hypot(dx, dy, dz) || 1, pull = 26 * dt;
+        vx += dx / dd * pull; vy += dy / dd * pull; vz += dz / dd * pull;
+        swing.L = Math.max(swing.Lmin, swing.L - 10 * dt);
+      }
+      let nx = P.x + vx * dt, ny = P.y + vy * dt, nz = P.z + vz * dt;
+      const hx = nx - a.x, hy = ny + 1 - a.y, hz = nz - a.z, hd = Math.hypot(hx, hy, hz);
+      if (hd > swing.L) { // the line goes taut: it stretches a touch, then pulls you round the arc
+        const L2 = swing.L * 1.02, k = Math.min(1, L2 / hd); nx = a.x + hx * k; ny = a.y + hy * k - 1; nz = a.z + hz * k;
+        const vr = (vx * hx + vy * hy + vz * hz) / hd;
+        if (vr > 0) { vx -= vr * hx / hd; vy -= vr * hy / hd; vz -= vr * hz / hd; }
+        const pull = (hd - swing.L) * 30 * dt; vx -= hx / hd * pull; vy -= hy / hd * pull; vz -= hz / hd * pull;
+      }
+      const vs = Math.hypot(vx, vy, vz); if (vs > 22) { vx *= 22 / vs; vy *= 22 / vs; vz *= 22 / vs; }
+      // walls: swing into a tall one and you grab it; a low one you bounce off
+      let grab = null;
+      for (const ax of [0, 1]) {
+        const tx = ax ? P.x : nx, tz = ax ? nz : P.z;
+        if (!world.onIsland(tx, tz)) { if (ax) vz *= -0.2; else vx *= -0.2; continue; }
+        const hit = world.hitAt(tx, ny, tz);
+        if (!hit) { if (ax) P.z = tz; else P.x = tx; continue; }
+        if (hit[5] - ny > 0.9) { grab = [hit, ax ? 0 : (vx > 0 ? -1 : 1), ax ? (vz > 0 ? -1 : 1) : 0]; break; }
+        ny = Math.max(ny, hit[5]); if (vy < 0) vy = 0; if (ax) P.z = tz; else P.x = tx; // a low ledge: skim over it
+      }
+      if (grab) { P.y = Math.max(ny, world.floorAt(P.x, P.z, ny)); swing.vx = swing.vz = swing.vy = 0; endSwing(false); startClimb(grab[0], grab[1], grab[2]); }
+      else {
+      const fl = world.floorAt(P.x, P.z, Math.max(ny, P.y));
+      P.y = Math.max(fl, ny);
+      swing.vx = vx; swing.vy = vy; swing.vz = vz;
+      // past the anchor and slowing near the top of the arc: the moment to let go
+      const ahead = (P.x - a.x) * swing.fx + (P.z - a.z) * swing.fz;
+      const apex = ahead > 0.5 && vy < 1.5 && swing.t > 0.35;
+      if (P.y <= fl && vy < 0 && swing.t > 0.35) { const hard = vy < -9; endSwing(false); if (hard) me.land(); }
+      else if (swing.t > 3.6 || P.y + 1 > a.y - 0.3 || (fHeld && apex)) { endSwing(true); swingAgain = 0.12; }
+      }
+    }
+    else if (climb) { if (!seq && !travel) climbStep(dt, gx, gz, run); }
+    else if (!seq && !travel) {
+      if (grounded) { const k = Math.min(1, dt * 10); P.vx += (gx * spd - P.vx) * k; P.vz += (gz * spd - P.vz) * k; }
+      else { // in the air you keep your momentum and can only nudge it
+        const h0 = Math.hypot(P.vx, P.vz);
+        P.vx += gx * 7 * dt; P.vz += gz * 7 * dt;
+        const h1 = Math.hypot(P.vx, P.vz), cap = Math.max(h0, spd);
+        if (h1 > cap) { P.vx *= cap / h1; P.vz *= cap / h1; }
+        P.vx *= 1 - 0.1 * dt; P.vz *= 1 - 0.1 * dt;
+        // hold jump to go higher; you fall faster than you rise
+        P.vy = Math.max(-34, P.vy - (P.vy > 0 ? (jumpHeld ? 12 : 26) : 22) * dt);
+      }
+      moveBody(dt, gx, gz, grounded);
+    }
+    if (!swing && !climb && fHeld && swingAgain > 0 && P.y > world.floorAt(P.x, P.z, P.y) + 0.5) { swingAgain -= dt; if (swingAgain <= 0) startSwing(); } // keep slinging while F is held
+    let real = Math.hypot(P.x - bx, P.z - bz) / Math.max(dt, 1e-4);
+    if (path && real < 0.2 && (gx || gz)) { path.stuck += dt; if (path.stuck > 0.8) { path = null; flag = null; } }
+    if (Math.hypot(P.vx, P.vz) > 0.25 && !seq) P.h = angLerp(P.h, Math.atan2(P.vx, P.vz), Math.min(1, dt * 12));
+    moved += real * dt; if (moved > 25) document.body.classList.add('learned');
+
+    // door scenes: walking in, walking out
+    if (seq) {
+      seq.t += dt;
+      const d = seq.d;
+      if (seq.kind === 'in') {
+        const k = Math.min(1, seq.t / 0.45);
+        P.h = angLerp(seq.h0, seq.h1, ease(k)); C.yaw = angLerp(seq.yaw0, seq.yaw1, Math.min(1, seq.t / 0.9));
+        C.pitch += (0.12 - C.pitch) * Math.min(1, dt * 3);
+        if (seq.t > 0.55) { P.x -= d.side * 1.5 * dt; real = 1.5; }
+        if (Math.abs(P.x - d.wall) < 0.12 || (P.x - d.wall) * d.side < 0) me.root.visible = false;
+        if (seq.t > 0.75) $('fade').style.opacity = 0.95;
+        if (seq.t > 1.35) { seq = null; busy = 'inside'; showPage(cur); world.setDoor(cur, 0, 0); }
+      } else {
+        if (seq.t > 0.35) { P.x += d.side * 1.6 * dt; real = 1.6; }
+        if ((P.x - d.x) * d.side >= 0) { P.x = d.x; real = 0; }
+        if (seq.t > 1.2) { world.setDoor(seq.i, d.side, 0); const then = seq.then; seq = null; busy = ''; then && then(); }
+      }
+    }
+
+    // traveling over the rooftops
+    if (travel) {
+      travel.t += dt; const k = Math.min(1, travel.t / travel.dur), e = ease(k);
+      camera.position.lerpVectors(travel.start, travel.end, e); camera.position.y += Math.sin(Math.PI * e) * travel.apex;
+      tgt.lerpVectors(travel.look0, travel.look1, e); tgt.y += Math.sin(Math.PI * e) * 8;
+      camera.lookAt(tgt);
+      if (k > 0.5 && !travel.moved) { travel.moved = true; P.x = travel.x; P.z = travel.z; P.h = travel.h; P.vx = P.vz = 0; }
+      if (k >= 1) { const t = travel; travel = null; busy = ''; C.yaw = t.yaw; C.pitch = 0.2; C.tx = t.x; C.tz = t.z; C.cur = camera.position.distanceTo(t.look1); t.done && t.done(); }
+    }
+
+    const under = world.floorAt(P.x, P.z, P.y);
+    me.root.position.set(P.x, under, P.z); me.root.rotation.y = P.h;
+    let tilt = 0;
+    if (swing) { // lean along the line: the angle between straight down and the rope, seen from the side
+      const hx = P.x - swing.a.x, hz = P.z - swing.a.z, fwd = hx * Math.sin(P.h) + hz * Math.cos(P.h);
+      tilt = Math.max(-1.1, Math.min(1.1, Math.atan2(-fwd, Math.max(0.5, swing.a.y - P.y - 1)))) * 0.8;
+    }
+    me.animate(dt, travel || climb ? 0 : real, run && real > 3, P.y - under, swing ? swing.vy : P.vy, !!swing, tilt, climb ? climb.rate : null);
+    // the splash where the line sticks
+    if (burst > 0) { burst = Math.max(0, burst - dt * 2.4); burstM.visible = burst > 0; burstM.scale.setScalar(0.6 + (1 - burst) * 2.2); }
+    // speed: widen the lens and paint streaks at the edges
+    const spd3 = swing ? Math.hypot(swing.vx, swing.vy, swing.vz) : (P.y > under + 0.5 && !climb ? Math.hypot(P.vx, P.vy, P.vz) : 0);
+    speedK += (Math.max(0, Math.min(1, (spd3 - 7) / 10)) - speedK) * Math.min(1, dt * 4);
+    { const f = fov0() + (reduce ? 0 : speedK * 12);
+      if (Math.abs(f - camera.fov) > 0.05) {
+        const g = world.glowMat && world.glowMat.uniforms.uScale;
+        if (g) g.value *= Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(f / 2));
+        camera.fov = f; camera.updateProjectionMatrix();
+      } }
+    speedEl.style.opacity = reduce ? 0 : (speedK * 0.85).toFixed(3);
+    if (swing) {
+      me.root.updateMatrixWorld(true); me.hand(handV);
+      webD.set(swing.a.x - handV.x, swing.a.y - handV.y, swing.a.z - handV.z);
+      const L = webD.length();
+      webM.position.copy(handV); webM.quaternion.setFromUnitVectors(upV, webD.normalize());
+      webM.scale.set(1, L * Math.min(1, swing.t / 0.12), 1); webM.visible = true;
+    }
+    pv.set(P.x, 0, P.z);
+    crowd.update(dt, pv);
+
+    // the follow camera
+    if (!travel) {
+      const kf = 1 - Math.exp(-dt * (swing ? 6 : 10));
+      const air = P.y - under;
+      C.ty += (0.95 + under + air * (swing || climb || air > 1.2 ? 0.92 : 0.6) - C.ty) * kf;
+      C.tx += (P.x - C.tx) * kf; C.tz += (P.z - C.tz) * kf;
+      if (path && !busy && now - lastDrag > 1500) C.yaw = angLerp(C.yaw, P.h + Math.PI, Math.min(1, dt * 1.4));
+      if (swing && now - lastDrag > 1200 && Math.hypot(swing.vx, swing.vz) > 1.5) C.yaw = angLerp(C.yaw, Math.atan2(swing.vx, swing.vz) + Math.PI, Math.min(1, dt * 1.6));
+      const want = camPose(C.yaw, C.pitch, C.dist + Math.min(4, (P.y - under) * 0.3) + (climb ? 1.4 : 0) + speedK * 2.5, C.tx, C.ty, C.tz, camGoal);
+      C.cur = want < C.cur ? want : C.cur + (want - C.cur) * Math.min(1, dt * 3);
+      camPose(C.yaw, C.pitch, C.cur, C.tx, C.ty, C.tz, camGoal);
+      if (intro) {
+        intro.t += dt; const k = Math.min(1, intro.t / intro.dur), e = ease(k);
+        const a = intro.p0, b = intro.p1;
+        v.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e);
+        camera.position.lerpVectors(v, camGoal, Math.pow(k, 2.2));
+        tgt.set(C.tx, C.ty, C.tz).lerp(intro.look, 1 - e); camera.lookAt(tgt);
+        if (k >= 1) skipIntro();
+      } else { camera.position.copy(camGoal); camera.lookAt(C.tx, C.ty, C.tz); }
+    }
+
+    // doors you're standing at open a crack
+    const n = nearDoor();
+    if (n !== near) { if (near >= 0 && !busy) world.setDoor(near, 0, 0); near = n; setCard(); }
+    const np = near >= 0 ? -1 : nearPlace();
+    if (np !== nearP) { nearP = np; setCard(); }
+    if (near >= 0) heroes[near].doors.forEach((d) => { if (Math.hypot(P.x - d.x, P.z - d.z) < 1.7) d.target = 0.28; });
+    heroes.forEach((h, i) => { h.hover = (i === near || h.p.id === hovered || labels[i].matches(':hover')) ? 1 : 0; });
+
+    world.update(dt, pv);
+    world.render();
+
+    // labels over the towers, and the prompt over a door
+    const w = innerWidth, hgt = innerHeight;
+    const hide = pageOpen !== null || spotOpen >= 0 || busy === 'entering' || busy === 'inside' || !!intro;
+    const pr = $('prompt');
+    if (near >= 0 && !hide && !busy) {
+      const d = heroes[near].doors.reduce((a, b) => (Math.hypot(P.x - a.x, P.z - a.z) < Math.hypot(P.x - b.x, P.z - b.z) ? a : b));
+      v.set(d.wall + d.side * 0.1, 1.9, d.z).project(camera);
+      $('promptText').textContent = `${touch ? 'Tap Step inside for' : 'Enter'} ${heroes[near].p.name}`;
+      pr.querySelector('kbd').hidden = touch;
+      pr.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * hgt}px) translate(-50%,-100%)`;
+      pr.classList.add('show');
+    } else if (nearP >= 0 && !hide && !busy) {
+      const sp = world.spots[nearP];
+      v.set(sp.fx !== undefined ? sp.fx : sp.x, 2.2, sp.fx !== undefined ? sp.cz : sp.z).project(camera);
+      $('promptText').textContent = `${touch ? 'Tap Look inside for' : 'Look inside'} ${sp.pl.name}`;
+      pr.querySelector('kbd').hidden = touch;
+      pr.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * hgt}px) translate(-50%,-100%)`;
+      pr.classList.add('show');
+    } else pr.classList.remove('show');
+    if (now - mapT > 80) { mapT = now; drawMap(now); }
+
+    if (first) {
+      first = false;
+      if (shaderFailed) { dead = true; flat('Projects'); return; }
+      progress(100);
+      $('loading').classList.add('done');
+      if (!reduce && !location.hash) {
+        intro = { t: 0, dur: 4.6, p0: new THREE.Vector3(46, 58, 168), p1: new THREE.Vector3(4, 14, 104), look: new THREE.Vector3(-4, 14, 20) };
+        $('skip').hidden = false;
+      } else skipIntro(), document.body.classList.remove('intro');
+    }
+  }
+  W = api;
+  refreshSeen();
+  requestAnimationFrame(frame);
+  fromHash();
+  groundWords().then((c) => { if (c) world.paintGround(c, 0, 79.6, 11, 5.5); }).catch(() => {});
+  (async () => {
+    try { await Promise.race([Promise.all([document.fonts.load('700 80px Cinzel'), document.fonts.load('80px "Bebas Neue"'), document.fonts.load('80px "Rozha One"'), document.fonts.load('700 30px Figtree')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+    world.addSigns(signCanvas);
+    world.addPlaceArt(placeCanvas);
+  })().catch(() => {});
+}
+
+start().catch(() => { flat('Projects'); });
+}
+</script>
 </body>
 </html>
