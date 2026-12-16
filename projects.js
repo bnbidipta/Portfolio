@@ -44,7 +44,7 @@ export const ABOUT = {
 // Only facts read from the deploys are filled in; everything else waits for your words.
 export const CASES = {
   nestora: {
-    role: null,
+    role: 'Solo: product, design and build',
     ai: 'gpt-oss-120b on Groq reads the brief; a CP-SAT solver and rule checks do the rest',
     metric: '97.6% of layouts pass all five code checks first time (500 synthetic briefs)',
     status: 'Live, Phase 1 Mumbai pilot',
@@ -57,7 +57,7 @@ export const CASES = {
     next: 'Run the 50-design architect review the pilot gate needs. Then train a ranker on which of two layouts architects prefer, and ship it only if it agrees with them more than 70% of the time.',
   },
   overtone: {
-    role: null,
+    role: 'Solo: product, design and build',
     ai: 'No model; machine translation for lyrics',
     metric: null,
     status: 'Released on GitHub, MIT licence',
@@ -70,7 +70,7 @@ export const CASES = {
     next: null,
   },
   ledger: {
-    role: null,
+    role: 'Solo: product, design and build',
     ai: 'gpt-oss-120b on Groq, answering only from the family’s own rows',
     metric: null,
     status: 'In private use by my family',
@@ -83,7 +83,7 @@ export const CASES = {
     next: null,
   },
   oneread: {
-    role: null,
+    role: 'Solo: product, design and build',
     ai: 'Llama 3.1 8B on Groq writes three-bullet summaries',
     metric: null,
     status: 'Live',
@@ -96,7 +96,7 @@ export const CASES = {
     next: null,
   },
   myoutfits: {
-    role: null,
+    role: 'Solo: product, design and build',
     ai: 'None yet; tagging and try-on are mock-ups',
     metric: null,
     status: 'Prototype',
