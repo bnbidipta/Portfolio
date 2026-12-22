@@ -61,6 +61,8 @@ button.ghost:hover{background:rgba(242,194,48,.16)}
 @keyframes ink{from{opacity:0;transform:translateY(26px) rotate(-8deg) scale(.8)}}
 .top p{margin:4px 0 0;color:var(--soft);max-width:44ch;transition:opacity .8s,transform .8s var(--ease)}
 .proto{font-size:13px;color:var(--muted);margin-top:6px!important}
+body.walking .top #contactTop{display:none}
+body.walking .top h1{font-size:24px}
 body.walking .top p{opacity:0;transform:translateY(-8px)}
 .cta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;pointer-events:auto}
 .contact{display:inline-flex;flex-wrap:wrap;gap:8px}
@@ -119,6 +121,9 @@ body.learned #keys:not([open]){opacity:.35}
 .card span{display:block;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.swap div{animation:swap .45s var(--ease)}
 @keyframes swap{from{opacity:0;transform:translateY(10px)}}
+.endcard{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:3;width:min(420px,calc(100% - 24px));text-align:center;background:var(--glass);border:1.5px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(6px)}
+.endcard h2{font-size:34px;color:#fff3c4}.endcard p{margin:6px 0 12px;color:var(--soft)}.endcard .contact{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
+#next{width:auto;min-width:48px;padding:0 14px;font-size:16px}
 .arrow{width:48px;padding:0;font-size:22px;flex:none}
 
 /* intro: the HUD slides in after the opening flight */
@@ -240,6 +245,7 @@ body.touch #prompt.show{pointer-events:auto;cursor:pointer}
   .card span{display:none}
   #enter{padding:0 14px;font-size:14px;flex:none}
   .dock .arrow{width:44px;flex:none}
+  #cardName::after{content:attr(data-n);font:600 12px Figtree,system-ui,sans-serif;color:var(--muted);margin-left:6px}
   #keys{display:none}
   #stick{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 82px);width:112px;height:112px}
   #knob{width:48px;height:48px;margin:-24px 0 0 -24px}
@@ -329,6 +335,12 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
   <button class="arrow ghost" id="next" aria-label="Next building">&#8250;</button>
   <button class="ghost" id="listBtn">List</button>
 </nav>
+<div id="done" class="endcard" hidden role="dialog" aria-labelledby="doneTitle">
+  <h2 id="doneTitle">That is the tour</h2>
+  <p>Liked something? Let us talk.</p>
+  <div class="contact" id="doneContacts"></div>
+  <button id="keepExploring" class="ghost">Keep exploring</button>
+</div>
 <div class="sheet" id="list" hidden role="dialog" aria-modal="true" aria-labelledby="listTitle">
   <div class="panel">
     <div class="listhead"><h2 id="listTitle">All projects</h2><button class="ghost" id="closeList">Close</button></div>
@@ -591,14 +603,19 @@ $('pNext').addEventListener('click', () => {
 });
 $('page').addEventListener('click', (e) => { if (e.target.id === 'page') hidePage(); });
 
+// the placeholder is last, so the tour is everything before it
+const tourLength = () => PROJECTS.filter((p) => !p.placeholder).length;
 function setCard(anim) {
   const card = $('card');
   let name, line, btn;
   if (busy === 'entering') { name = 'Opening the door'; line = PROJECTS[cur] ? PROJECTS[cur].name : ''; btn = 'Step inside'; }
   else if (near >= 0) { const p = PROJECTS[near]; name = `At ${p.name}'s door`; line = touch ? 'Tap Step inside to go in' : 'Press E or Step inside to go in'; btn = 'Step inside'; }
   else if (nearP >= 0 && PLACES[nearP]) { const pl = PLACES[nearP]; name = `At ${pl.name}`; line = pl.line; btn = 'Look inside'; }
-  else if (cur >= 0) { const p = PROJECTS[cur]; name = p.name; line = p.line + (p.deployed ? ` · last shipped ${p.deployed}` : ''); btn = 'Walk in'; }
+  else if (cur >= 0) { const p = PROJECTS[cur], result = CASES[p.id]?.metric; name = p.name; line = (p.placeholder ? '' : `${cur + 1} of ${tourLength()} · `) + p.line + (result ? ` · ${result}` : ''); btn = 'Step inside'; }
   else return;
+  $('cardName').dataset.n = near < 0 && nearP < 0 && cur >= 0 && cur < tourLength() ? `${cur + 1}/${tourLength()}` : '';
+  $('next').textContent = cur >= 0 ? 'Next ›' : '›';
+  $('done').hidden = true;
   card.classList.toggle('near', near >= 0 || nearP >= 0);
   if ($('cardName').textContent !== name) {
     $('cardName').textContent = name; $('cardLine').textContent = line;
@@ -613,9 +630,16 @@ $('enter').addEventListener('click', () => {
   else if (cur < 0) { cur = 0; setCard(); W && W.visit(0); }
   else goIn(cur);
 });
-$('next').addEventListener('click', () => { cur = (cur + 1) % PROJECTS.length; setCard(); W && W.visit(cur); });
-$('prev').addEventListener('click', () => { cur = (cur - 1 + PROJECTS.length) % PROJECTS.length; setCard(); W && W.visit(cur); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else closeList(); } });
+let endShown = false; // once per loop of the tour
+function step(by) {
+  const n = tourLength();
+  if (by > 0 && cur === n - 1 && !endShown) { endShown = true; $('doneContacts').innerHTML = contactHTML(); $('done').hidden = false; $('keepExploring').focus(); return; }
+  cur = cur < 0 || cur >= n ? (by > 0 ? 0 : n - 1) : (cur + by + n) % n; if (cur === 0) endShown = false; setCard(); W && W.visit(cur);
+}
+$('next').addEventListener('click', () => step(1));
+$('prev').addEventListener('click', () => step(-1));
+$('keepExploring').addEventListener('click', () => { $('done').hidden = true; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) $('done').hidden = true; else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else closeList(); } });
 
 function fromHash() {
   const id = location.hash.slice(1);
@@ -1132,7 +1156,7 @@ async function start() {
   const api = {
     refreshSeen,
     // tour stop: land across the avenue from the building, facing its door
-    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); setCard(); }); },
+    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; setCard(); }); },
     // go into a building from wherever you are
     goIn(i, fast) {
       if (busy === 'entering' || busy === 'inside') return;
@@ -1164,7 +1188,7 @@ async function start() {
   const keys = new Set();
   const typing = (e) => e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
   let moved = 0;
-  const walking = () => document.body.classList.add('walking');
+  const walking = () => { document.body.classList.add('walking'); $('workBtn').textContent = 'My work'; };
   addEventListener('keydown', (e) => {
     if (intro) { skipIntro(); return; }
     if (pageOpen !== null || spotOpen >= 0 || workOpen || typing(e) || !$('list').hidden) return;
