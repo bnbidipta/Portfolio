@@ -339,17 +339,18 @@ export function makeHero(world) {
     // a wave: hand up beside the head, forearm swinging
     if (wave > 0) { wave -= dt; arms[0].sh.rotation.x = -0.25; arms[0].sh.rotation.z = -2.3; arms[0].el.rotation.x = 0; arms[0].el.rotation.z = -0.5 + Math.sin(wave * 11) * 0.45; }
     else arms[0].el.rotation.z = 0;
+    const free = !moving && climb === null && !swing && air < 0.02;
     // point: an arm out to the side and a little back, "this one here"
     if (pointWait > 0 && (pointWait -= dt) <= 0) pointT = 1.8;
     if (pointT > 0) {
-      pointT = moving ? 0 : pointT - dt;
+      pointT = free ? pointT - dt : 0;
       const e = Math.min(1, pointT * 5, (1.8 - pointT) * 6);
       to(arms[1].sh, 'x', 0.3, e); to(arms[1].sh, 'z', 1.75, e); to(arms[1].el, 'x', -0.12, e); to(head, 'y', 0.35, e);
     }
     // a little cheer: two hops with both arms up
     if (cheerWait > 0 && (cheerWait -= dt) <= 0) cheerT = 0.9;
     if (cheerT > 0) {
-      cheerT = moving ? 0 : cheerT - dt;
+      cheerT = free ? cheerT - dt : 0;
       const e = Math.min(1, cheerT * 6, (0.9 - cheerT) * 8), up = Math.abs(Math.sin(cheerT / 0.9 * Math.PI * 2));
       body.position.y += up * 0.09 * e;
       for (let k = 0; k < 2; k++) { to(arms[k].sh, 'x', -0.2, e); to(arms[k].sh, 'z', (k ? 1 : -1) * 2.6, e); to(arms[k].el, 'x', -0.35, e); to(legs[k].knee, 'x', (1 - up) * 0.5, e); to(legs[k].hip, 'x', (1 - up) * -0.25, e); }

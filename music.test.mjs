@@ -62,3 +62,11 @@ test('footsteps and the door chime are silent when sound is off', () => {
   m.step(); m.chime();
   assert.equal(log.voices.length, count);
 });
+
+test('turning sound off rests the audio engine', () => {
+  const log = fake(), m = createMusic(log.make);
+  m.toggle(); m.toggle();
+  assert.equal(log.ctx.state, 'suspended');
+  m.visible(true);
+  assert.equal(log.ctx.state, 'suspended', 'coming back to the tab does not wake it');
+});

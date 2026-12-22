@@ -46,6 +46,7 @@ export function createMusic(makeContext) {
     clearInterval(timer); timer = null;
     for (const o of live) o.stop(ctx.currentTime);
     live.clear();
+    ctx.suspend();
   }
   return {
     get on() { return on; },

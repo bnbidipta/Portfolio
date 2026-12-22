@@ -29,7 +29,7 @@ button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(24
 button:active,.btn:active{transform:scale(.96)}
 button:focus-visible,a:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.ghost{background:var(--glass);color:var(--cream);border:1.5px solid var(--line);box-shadow:none}
-button.ghost:hover{background:rgba(242,194,48,.16)}
+button.ghost:hover{background:linear-gradient(rgba(242,194,48,.16),rgba(242,194,48,.16)),var(--glass)}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 #c.drag{cursor:grabbing}
 
@@ -116,6 +116,7 @@ body.learned #keys:not([open]){opacity:.35}
 #soundBtn[aria-pressed="false"] .waves,#soundBtn[aria-pressed="true"] .mute{display:none}
 @media(max-width:1000px){#soundBtn{bottom:96px}}
 @media(max-width:640px),(max-height:500px){#soundBtn{bottom:auto;top:calc(env(safe-area-inset-top) + 62px);right:calc(env(safe-area-inset-right) + 10px)}body.mapOpen #soundBtn{display:none}}
+@media(min-width:641px) and (max-width:1000px) and (min-height:501px){body.touch #soundBtn{bottom:204px}}
 body.intro #soundBtn{opacity:0}
 body.flat #soundBtn{display:none}
 /* the tour dock */
@@ -250,9 +251,11 @@ body.touch #prompt.show{pointer-events:auto;cursor:pointer}
   .card div{overflow:hidden}
   .card b{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card span{display:none}
-  #enter{padding:0 14px;font-size:14px;flex:none}
+  #enter{padding:0 12px;font-size:14px;flex:none}
+  #next{padding:0 10px;font-size:15px}
   .dock .arrow{width:44px;flex:none}
-  #cardName::after{content:attr(data-n);font:600 12px Figtree,system-ui,sans-serif;color:var(--muted);margin-left:6px}
+  #cardName::after{content:attr(data-n);font:600 12px Figtree,system-ui,sans-serif;color:var(--muted);display:block;margin-top:2px}
+  #cardName[data-n=""]::after{display:none}
   #keys{display:none}
   #stick{left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 82px);width:112px;height:112px}
   #knob{width:48px;height:48px;margin:-24px 0 0 -24px}
@@ -460,6 +463,7 @@ function renderWork() {
 }
 let workOpen = false, pageFromWork = false;
 function openWork() {
+  $('done').hidden = true;
   renderWork(); workOpen = true; const w = $('work'); w.hidden = true; void w.offsetWidth; w.hidden = false; w.scrollTop = 0;
   ($('wX').offsetParent ? $('wX') : $('closeWork')).focus({ preventScroll: true });
   if (location.hash !== '#work') { try { history.replaceState(null, '', '#work'); } catch (e) {} }
@@ -564,8 +568,8 @@ import('./music.js').then((m) => {
   $('soundBtn').addEventListener('click', (e) => { setSound(); if (e.detail) $('soundBtn').blur(); });
   let wanted = false;
   try { wanted = localStorage.getItem(SOUND_KEY) === '1'; } catch (e) {}
-  if (wanted) addEventListener('pointerdown', (e) => { if (!music.on && !e.target.closest('#soundBtn')) setSound(); }, { once: true });
-});
+  if (wanted) addEventListener('pointerup', (e) => { if (!music.on && !e.target.closest('#soundBtn')) setSound(); }, { once: true });
+}).catch(() => { $('soundBtn').hidden = true; });
 document.addEventListener('visibilitychange', () => music?.visible(!document.hidden));
 // transitions are a bonus: everything opens without them
 let anim = null;
@@ -660,14 +664,16 @@ $('enter').addEventListener('click', () => {
 });
 let endShown = false; // once per loop of the tour
 function step(by) {
+  if (W && W.atDoor()) return; // let the door scene finish
   const n = tourLength();
   if (by > 0 && cur === n - 1 && !endShown) { endShown = true; $('doneContacts').innerHTML = contactHTML(); $('done').hidden = false; $('keepExploring').focus(); return; }
   cur = cur < 0 || cur >= n ? (by > 0 ? 0 : n - 1) : (cur + by + n) % n; if (cur === 0) endShown = false; setCard(); W && W.visit(cur);
 }
 $('next').addEventListener('click', () => step(1));
 $('prev').addEventListener('click', () => step(-1));
-$('keepExploring').addEventListener('click', () => { $('done').hidden = true; });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) $('done').hidden = true; else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else closeList(); } });
+const closeDone = () => { $('done').hidden = true; $('next').focus({ preventScroll: true }); };
+$('keepExploring').addEventListener('click', closeDone);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) closeDone(); else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else closeList(); } });
 
 function fromHash() {
   const id = location.hash.slice(1);
@@ -1137,7 +1143,7 @@ async function start() {
   let travel = null;
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
   function travelTo(x, z, h, done) {
-    path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0;
+    path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0; C.lift = 0; me.root.visible = true;
     const { yaw, pitch } = pickCamera({ yaw: h + Math.PI, pitch: 0.2, dist: 3.4, x, y: 0.95, z }, wall);
     const end = new THREE.Vector3(); camPose(yaw, pitch, 3.4, x, 0.95, z, end);
     if (reduce) { P.x = x; P.z = z; P.h = h; C.yaw = yaw; C.pitch = pitch; C.tx = x; C.tz = z; done && done(); return; }
@@ -1178,10 +1184,10 @@ async function start() {
   function exitDoor(i, then) {
     const d = heroes[i].doors.find((q) => Math.abs(q.wall - P.x) < 1.5) || heroes[i].doors[1];
     world.setDoor(i, d.side, 1);
-    P.x = d.wall - d.side * 0.1; P.z = d.z; P.h = Math.atan2(d.side, 0); P.vx = P.vz = 0;
+    P.x = d.wall - d.side * 0.1; P.z = d.z; P.y = 0; P.vy = 0; C.lift = 0; P.h = Math.atan2(d.side, 0); P.vx = P.vz = 0;
     C.yaw = d.side * Math.PI / 2; C.pitch = 0.16; C.tx = d.x; C.tz = d.z;
     me.root.visible = true;
-    if (!cheered.has(i)) { cheered.add(i); me.cheer(0.9); } // the first time out of each building
+    if (!reduce && !cheered.has(i)) { cheered.add(i); me.cheer(0.9); } // the first time out of each building
     seq = { kind: 'out', i, d, t: 0, then };
     busy = 'exiting';
     $('fade').style.opacity = 0;
@@ -1189,6 +1195,7 @@ async function start() {
   }
 
   const api = {
+    atDoor: () => !!seq,
     refreshSeen,
     // tour stop: land across the avenue from the building, facing its door
     visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; me.point(1.1); setCard(); }); },
@@ -1206,7 +1213,7 @@ async function start() {
     },
     jump(i) {
       const d = heroes[i].doors[1];
-      P.x = d.x; P.z = d.z; P.h = Math.atan2(-d.side, 0); C.yaw = d.side * Math.PI / 2; C.tx = d.x; C.tz = d.z; C.cur = C.dist;
+      P.x = d.x; P.z = d.z; P.h = Math.atan2(-d.side, 0); C.yaw = d.side * Math.PI / 2; C.tx = d.x; C.tz = d.z; C.cur = C.dist; C.lift = 0;
       travel = null; path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0; me.root.visible = false; busy = 'inside'; skipIntro();
     },
     back(i, then) { exitDoor(i, then); },
@@ -1385,7 +1392,7 @@ async function start() {
     // anywhere else on the island: fly there
     const wx = x / map.width * 96 - 48, wz = y / map.height * 196 - 100;
     const [nx, nz] = nearestWalkable(wx, wz);
-    walking(); travelTo(nx, nz, P.h);
+    walking(); travelTo(nx, nz, C.yaw + Math.PI);
   });
 
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); });
@@ -1536,7 +1543,7 @@ async function start() {
         if (seq.t > 0.2) { P.x -= d.side * 1.5 * dt; real = 1.5; }
         if (Math.abs(P.x - d.wall) < 0.12 || (P.x - d.wall) * d.side < 0) me.root.visible = false;
         if (seq.t > 0.4 && !seq.wiped) { seq.wiped = true; $('fade').style.opacity = 0.95; if (anim) anim.animate($('fade'), { clipPath: ['circle(0% at 50% 55%)', 'circle(130% at 50% 55%)'], duration: 350, ease: 'inOutQuad' }); }
-        if (seq.t > 0.8) { seq = null; busy = 'inside'; showPage(cur); world.setDoor(cur, 0, 0); }
+        if (seq.t > 0.8) { const i = seq.i; seq = null; busy = 'inside'; showPage(i); world.setDoor(i, 0, 0); }
       } else {
         if (seq.t > 0.2) { P.x += d.side * 1.6 * dt; real = 1.6; }
         if ((P.x - d.x) * d.side >= 0) { P.x = d.x; real = 0; }
