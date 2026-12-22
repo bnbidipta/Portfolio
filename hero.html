@@ -43,7 +43,7 @@ const step = (dt) => figures.forEach(({ me, row: [, , speed = 0, run = false, ai
 for (let i = 0; i < 40; i++) step(1 / 60);
 figures.forEach(({ me, row }) => row[9] && me[row[9]]());
 for (let i = 0; i < 12; i++) step(1 / 60);
-renderer.setAnimationLoop(() => { if (!location.hash.includes('still')) step(1 / 60); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { if (!location.hash.includes('still')) step(1 / 60); renderer.render(scene, camera); document.body.dataset.ready = 1; });
 </script>
 </body>
 </html>
