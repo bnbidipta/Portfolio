@@ -165,6 +165,7 @@ body.flat #swingBtn,body.flat #jumpBtn{display:none}
 #jumpBtn.on{transform:scale(.92);box-shadow:0 0 0 5px rgba(242,194,48,.28)}
 .panel{width:min(780px,100%);background:var(--night);border:1.5px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.55)}
 .sheet:not([hidden]) .panel{animation:panelIn .7s var(--ease) both}
+#page:not([hidden]) .panel{animation-duration:.35s}
 @keyframes panelIn{from{opacity:0;transform:translateY(40px) scale(.94)}}
 .paint{height:clamp(150px,26vh,240px);position:relative;overflow:hidden}
 .paint::before{content:"";position:absolute;inset:0;background:var(--band);background-size:220% 100%;animation:sweep 1s var(--ease) both .15s,drift 18s linear infinite 1.2s}
@@ -197,7 +198,7 @@ body.flat #swingBtn,body.flat #jumpBtn{display:none}
 .listhead{display:flex;justify-content:space-between;align-items:center;padding:20px 24px 4px}
 .listhead h2{font-size:40px;color:#fff3c4}
 #speed{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 46%,rgba(255,243,196,.5) 0 .7deg,transparent .7deg 6deg,rgba(242,194,48,.35) 6deg 6.5deg,transparent 6.5deg 11deg);-webkit-mask:radial-gradient(ellipse at 50% 46%,transparent 38%,#000 78%);mask:radial-gradient(ellipse at 50% 46%,transparent 38%,#000 78%);mix-blend-mode:screen}
-#fade{position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,#ffe7a3,#f2b544 35%,#5a3410 85%);opacity:0;pointer-events:none;transition:opacity .5s;z-index:3}
+#fade{position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,#ffe7a3,var(--c,#f2b544) 40%,#3a2408 90%);opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
 
 body.flat #topBtns,body.flat #swingBtn,body.flat #c,body.flat #labels,body.flat .dock,body.flat #mapBox,body.flat #stick,body.flat #keys,body.flat #prompt,body.flat #skip{display:none}
 body.flat{overflow:auto;background:radial-gradient(circle at 75% 12%,#f2c23055,transparent 18%),radial-gradient(circle at 20% 22%,#fff3c433,transparent 12%),linear-gradient(#0e2a6b,#081230 70%)}
@@ -397,7 +398,7 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
 <div id="loading"><div><svg class="sky" viewBox="0 0 280 110" aria-hidden="true"><circle class="moon" cx="198" cy="34" r="15"/><path class="ln" d="M6 92h22V70h10v-16h6v16h12V50l8-10 8 10v42h10V62h14v-8h6v8h8v30h10V40l6-14 6 14v52h12V58h16v34h8V66h10l6-8 6 8v26h14V48h4V36h6v12h4v44h16V70h12v22h24"/><path class="ln water" d="M4 98c40-5 90 5 136 0s96-5 136 0"/><path class="ln water" d="M30 105c30-3 60 3 90 0s60-3 90 0"/></svg><h2>Mixing the paint</h2><p id="stage">Loading the 3D engine</p><div class="brush"><i id="bar"></i></div></div></div>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","animejs":"https://cdn.jsdelivr.net/npm/animejs@5.1.0/dist/bundles/anime.esm.min.js"}}
 </script>
 <script type="module">
 {
@@ -543,6 +544,9 @@ $('listBtn2').addEventListener('click', () => { setMap(false); openWork(); });
 $('closeList').addEventListener('click', closeList);
 $('list').addEventListener('click', (e) => { if (e.target.id === 'list') closeList(); });
 
+// transitions are a bonus: everything opens without them
+let anim = null;
+import('animejs').then((m) => { anim = m; document.body.dataset.anim = 'on'; }).catch(() => {});
 function showPage(i) {
   const p = PROJECTS[i]; pageOpen = i; cur = i; setCard();
   letters($('pName'), p.name); $('pName').setAttribute('aria-label', p.name);
@@ -581,6 +585,7 @@ function showPage(i) {
   // restart the entrance animations
   const pg = $('page'); pg.hidden = true; void pg.offsetWidth; pg.hidden = false;
   pg.scrollTop = 0; $('pX').focus({ preventScroll: true });
+  if (anim && !reduce) anim.animate(pg.querySelectorAll('#pGlance > div, #pCase > section'), { opacity: [0, 1], translateY: [14, 0], delay: anim.stagger(60), duration: 300, ease: 'outCubic' });
   if (location.hash !== '#' + p.id) { try { history.replaceState(null, '', '#' + p.id); } catch (e) {} }
   if (markSeen(p)) setTimeout(() => toast(`You've visited all ${builds().length} builds. Thanks for the walk!`), 600);
   if (W) W.refreshSeen();
@@ -1138,9 +1143,13 @@ async function start() {
   function enterDoor(i, d) {
     path = null; busy = 'entering'; cur = i; near = -1; setCard();
     world.setDoor(i, d.side, 1);
+    $('fade').style.setProperty('--c', PROJECTS[i].col);
     seq = { kind: 'in', i, d, t: 0, h0: P.h, h1: Math.atan2(-d.side, 0), yaw0: C.yaw, yaw1: d.side * Math.PI / 2 };
     if (reduce) { $('fade').style.opacity = 0.95; showPage(i); seq = null; me.root.visible = false; busy = 'inside'; }
   }
+  const skipDoor = () => { if (seq && seq.kind === 'in') seq.t = 9; };
+  addEventListener('keydown', skipDoor);
+  addEventListener('pointerdown', skipDoor);
   function exitDoor(i, then) {
     const d = heroes[i].doors.find((q) => Math.abs(q.wall - P.x) < 1.5) || heroes[i].doors[1];
     world.setDoor(i, d.side, 1);
@@ -1161,6 +1170,7 @@ async function start() {
     goIn(i, fast) {
       if (busy === 'entering' || busy === 'inside') return;
       cur = i; setCard(); walking();
+      if (reduce) { enterDoor(i, heroes[i].doors[1]); return; }
       const b = bestDoor(i);
       if (!b) { const a = arrival(i); travelTo(a.x, a.z, a.h, () => api.goIn(i)); return; }
       if (b.pp.len > (fast ? 14 : 60)) {
@@ -1491,14 +1501,14 @@ async function start() {
         const k = Math.min(1, seq.t / 0.45);
         P.h = angLerp(seq.h0, seq.h1, ease(k)); C.yaw = angLerp(seq.yaw0, seq.yaw1, Math.min(1, seq.t / 0.9));
         C.pitch += (0.12 - C.pitch) * Math.min(1, dt * 3);
-        if (seq.t > 0.55) { P.x -= d.side * 1.5 * dt; real = 1.5; }
+        if (seq.t > 0.2) { P.x -= d.side * 1.5 * dt; real = 1.5; }
         if (Math.abs(P.x - d.wall) < 0.12 || (P.x - d.wall) * d.side < 0) me.root.visible = false;
-        if (seq.t > 0.75) $('fade').style.opacity = 0.95;
-        if (seq.t > 1.35) { seq = null; busy = 'inside'; showPage(cur); world.setDoor(cur, 0, 0); }
+        if (seq.t > 0.4 && !seq.wiped) { seq.wiped = true; $('fade').style.opacity = 0.95; if (anim) anim.animate($('fade'), { clipPath: ['circle(0% at 50% 55%)', 'circle(130% at 50% 55%)'], duration: 350, ease: 'inOutQuad' }); }
+        if (seq.t > 0.8) { seq = null; busy = 'inside'; showPage(cur); world.setDoor(cur, 0, 0); }
       } else {
-        if (seq.t > 0.35) { P.x += d.side * 1.6 * dt; real = 1.6; }
+        if (seq.t > 0.2) { P.x += d.side * 1.6 * dt; real = 1.6; }
         if ((P.x - d.x) * d.side >= 0) { P.x = d.x; real = 0; }
-        if (seq.t > 1.2) { world.setDoor(seq.i, d.side, 0); const then = seq.then; seq = null; busy = ''; then && then(); }
+        if (seq.t > 0.7) { world.setDoor(seq.i, d.side, 0); const then = seq.then; seq = null; busy = ''; then && then(); }
       }
     }
 
