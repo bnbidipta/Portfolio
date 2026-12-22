@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickCamera, LIFT_ONLY } from './camera.js';
+import { pickCamera, LIFT_ONLY, lookAngles } from './camera.js';
 
 // at yaw 0 the camera sits toward +z, looking back toward -z
 const pose = { yaw: 0, pitch: 0.2, dist: 3.4, x: 0, y: 0.95, z: 0 };
@@ -31,4 +31,19 @@ test('while walking it may rise but never turns', () => {
 test('a short requested distance is not treated as blocked', () => {
   const c = pickCamera({ ...pose, dist: 1.6 }, () => false);
   assert.deepEqual([c.yaw, c.pitch, c.hide], [0, 0.2, false]);
+});
+
+test('the head turns to the cursor: same side facing you, mirrored from behind', () => {
+  const front = lookAngles(0.4, 0.2, 0), back = lookAngles(0.4, 0.2, Math.PI);
+  assert.ok(front.yaw > 0.3 && back.yaw < -0.3, 'cursor on the right');
+  assert.ok(front.pitch < 0 && back.pitch < 0, 'cursor above: chin up either way');
+  assert.ok(lookAngles(0, -0.3, 0).pitch > 0, 'cursor below: chin down');
+  assert.deepEqual(lookAngles(0, 0, 0), { yaw: 0, pitch: 0 });
+});
+
+test('the neck never turns further than a neck can', () => {
+  for (const x of [-50, 50]) for (const y of [-50, 50]) for (const f of [0, 1, Math.PI]) {
+    const a = lookAngles(x, y, f);
+    assert.ok(Math.abs(a.yaw) <= 0.8 && Math.abs(a.pitch) <= 0.4);
+  }
 });

@@ -193,13 +193,16 @@ export function makeHero(world) {
     return -0.01 + cover * (0.021 + up * 0.014 + sweep + strands);
   }, 120, 90), C.hair, { ink: true, gloss: 0.3 });
 
-  // face: brown eyes behind thin rounded glasses, and an easy smile
+  // face: each pupil has its own joint, so the eyes can follow something
+  const pupils = [-1, 1].map(() => group(head));
+  // brown eyes behind thin rounded glasses, and an easy smile
   for (const s of [-1, 1]) {
     const turn = [0, s * 0.36, 0], ex = s * 0.0375, ey = 0.124;
     part(head, ball(0.0185, 0.0135, 0.005), C.white, { at: faceAt(ex, ey, -0.001), rot: turn, gloss: 0.1 });
-    part(head, ball(0.0098, 0.0104, 0.004), C.iris, { at: faceAt(ex * 0.98, ey, 0.0022), rot: turn });
-    part(head, ball(0.0056, 0.006, 0.003), C.dark, { at: faceAt(ex * 0.98, ey, 0.0046), rot: turn });
-    part(head, ball(0.0022, 0.0022, 0.002), C.white, { at: faceAt(ex * 0.98 + 0.003, ey + 0.004, 0.0068), glow: 0.2 });
+    const pupil = pupils[s < 0 ? 0 : 1];
+    part(pupil, ball(0.0098, 0.0104, 0.004), C.iris, { at: faceAt(ex * 0.98, ey, 0.0022), rot: turn });
+    part(pupil, ball(0.0056, 0.006, 0.003), C.dark, { at: faceAt(ex * 0.98, ey, 0.0046), rot: turn });
+    part(pupil, ball(0.0022, 0.0022, 0.002), C.white, { at: faceAt(ex * 0.98 + 0.003, ey + 0.004, 0.0068), glow: 0.2 });
     part(head, wire([-0.019, -0.006, 0.008, 0.02].map((d, i) => faceAt(s * (0.038 + d), ey + 0.0135 + [-0.003, 0.0012, 0.0012, -0.004][i], 0.001)), 0.0019), C.dark); // lash line
     part(head, wire([0.016, 0.03, 0.046, 0.06].map((x, i) => faceAt(s * x, 0.158 + [0, 0.0045, 0.005, -0.002][i], 0.0015)), 0.0034), C.hair);
     const c = faceAt(ex * 1.06, ey - 0.002, 0.013);
@@ -269,7 +272,7 @@ export function makeHero(world) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20).rotateX(-Math.PI / 2), shadowMat);
   shadow.position.y = 0.015; root.add(shadow);
 
-  let phase = 0, t = 0, lean = 0, look = 0, lookT = 0, wave = 0, pointT = 0, pointWait = 0, cheerT = 0, cheerWait = 0, landT = 0, airK = 0, swingK = 0, tiltK = 0, flipT = 0, climbK = 0, climbPh = 0, headY = 0;
+  let phase = 0, t = 0, lean = 0, look = 0, lookT = 0, wave = 0, pointT = 0, pointWait = 0, cheerT = 0, cheerWait = 0, landT = 0, airK = 0, swingK = 0, tiltK = 0, flipT = 0, climbK = 0, climbPh = 0, headY = 0, headX = 0, chest = 0, eyeX = 0, eyeY = 0, aim = null;
   const to = (obj, axis, value, k) => { obj.rotation[axis] = lerp(obj.rotation[axis], value, k); };
 
   // speed in units per second; run picks the sprint; air is height off the ground (or 0)
@@ -332,8 +335,17 @@ export function makeHero(world) {
     // look around when standing still
     lookT -= dt;
     if (lookT < 0) { look = moving ? 0 : (Math.random() - 0.5) * 1.2; lookT = 1.5 + Math.random() * 3; }
-    headY += ((moving || pointT > 0 ? 0 : look) - headY) * Math.min(1, dt * 3);
-    head.rotation.y = headY;
+    if (!aim) headY += ((moving || pointT > 0 ? 0 : look) - headY) * Math.min(1, dt * 3);
+    // following the cursor: eyes first, then the head, then a little of the chest
+    const near = (v, goal, rate) => v + (goal - v) * Math.min(1, dt * rate);
+    chest = near(chest, aim && !swing && climb === null && air < 0.02 ? aim.yaw * 0.25 : 0, 5);
+    if (aim) headY = near(headY, aim.yaw - chest, 9);
+    headX = near(headX, aim ? aim.pitch : 0, 9);
+    eyeX = near(eyeX, aim ? clamp(aim.yaw * 0.009, -0.006, 0.006) : 0, 18);
+    eyeY = near(eyeY, aim ? clamp(-aim.pitch * 0.01, -0.003, 0.003) : 0, 18);
+    pupils.forEach((p, k) => p.position.set(eyeX * 0.94, eyeY, eyeX * (k ? -0.35 : 0.35))); // slide along the curve of the face
+    torso.rotation.y += chest;
+    head.rotation.y = headY; head.rotation.x = headX;
     shadowMat.uniforms.uA.value = 0.6 / (1 + air * 2.5);
     shadow.scale.setScalar(1 / (1 + air * 0.8));
     // a wave: hand up beside the head, forearm swinging
@@ -369,6 +381,7 @@ export function makeHero(world) {
     root, animate,
     hand: (out) => arms[0].tip.getWorldPosition(out),
     wave: () => { wave = 1.4; },
+    look: (at) => { aim = at; }, // { yaw, pitch } to follow something, null to look around freely
     point: (wait = 0.01) => { pointWait = wait; },
     cheer: (wait = 0.01) => { cheerWait = wait; },
     land: () => { landT = 1.0; flipT = 0; },

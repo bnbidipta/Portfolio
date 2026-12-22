@@ -934,7 +934,7 @@ async function start() {
   applyAbout(); renderList(); setCount();
   try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
   renderLoves();
-  const [mod, chr, THREE, { reach, pickCamera, LIFT_ONLY }, { makeHero }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js'), import('./hero.js')]);
+  const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js'), import('./hero.js')]);
   progress(55, 'Painting the city');
   await new Promise((r) => setTimeout(r, 30));
   let renderer;
@@ -954,7 +954,8 @@ async function start() {
   const me = makeHero(world);
   world.scene.add(me.root);
   const crowd = chr.makeCrowd(world, low ? 3 : 8, rng(11));
-  const P = { x: 0, z: 84, y: 0, vy: 0, h: Math.PI, vx: 0, vz: 0, speed: 0, run: false };
+  const P = { x: 0, z: 84, y: 0, vy: 0, h: 0, // facing the visitor
+    vx: 0, vz: 0, speed: 0, run: false };
   const pv = new THREE.Vector3();
   const nav = world.navGrid(0.5, 0.3);
   if (touch) { $('stick').hidden = false; $('swingBtn').hidden = false; $('jumpBtn').hidden = false; }
@@ -1268,6 +1269,14 @@ async function start() {
     try { el.setPointerCapture(e.pointerId); } catch (er) {}
     el.classList.add('drag');
   });
+  // the figure watches the cursor, or a finger on the city
+  let cursor = null;
+  const watch = (e) => { if (e.pointerType === 'mouse' || e.target === el) cursor = [e.clientX, e.clientY]; };
+  if (!reduce) {
+    addEventListener('pointermove', watch, { passive: true }); addEventListener('pointerdown', watch, { passive: true });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.pointerType !== 'mouse') cursor = null; });
+    document.documentElement.addEventListener('mouseleave', () => { cursor = null; });
+  }
   let lastMove = 0;
   el.addEventListener('pointermove', (e) => {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -1569,6 +1578,10 @@ async function start() {
       tilt = Math.max(-1.1, Math.min(1.1, Math.atan2(-fwd, Math.max(0.5, swing.a.y - P.y - 1)))) * 0.8;
     }
     if (!travel && !climb && !swing && real > 0.3 && P.y <= under + 0.02) { stepT -= dt; if (stepT <= 0) { stepT = run && real > 3 ? 0.31 : 0.46; music?.step(); } } else stepT = 0;
+    if (cursor && !travel && !intro) {
+      v.set(P.x, P.y + 1, P.z).project(camera);
+      me.look(lookAngles((cursor[0] - (v.x + 1) / 2 * innerWidth) / innerHeight, ((1 - v.y) / 2 * innerHeight - cursor[1]) / innerHeight, P.h - C.yaw));
+    } else me.look(null);
     me.animate(dt, travel || climb ? 0 : real, run && real > 3, P.y - under, swing ? swing.vy : P.vy, !!swing, tilt, climb ? climb.rate : null);
     // the splash where the line sticks
     if (burst > 0) { burst = Math.max(0, burst - dt * 2.4); burstM.visible = burst > 0; burstM.scale.setScalar(0.6 + (1 - burst) * 2.2); }

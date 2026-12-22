@@ -25,3 +25,10 @@ export function pickCamera(pose, blocked, offsets = OFFSETS) {
   }
   return { ...best, hide: best.d < 1.2 };
 }
+
+// How far the head turns towards the cursor. x, y: cursor from the head, in screen heights, right
+// and up; facing: the figure's heading measured from the camera's (0 = looking at you, PI = away).
+export function lookAngles(x, y, facing) {
+  const cap = (v, m) => Math.max(-m, Math.min(m, v)) + 0; // + 0: no negative zero
+  return { yaw: cap(Math.atan2(x, 0.4) * Math.cos(facing), 0.8), pitch: cap(-Math.atan2(y, 0.6), 0.4) };
+}
