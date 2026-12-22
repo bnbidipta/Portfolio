@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Figure turnaround (dev)</title>
+<style>body{margin:0;background:#16265a;color:#f6eed4;font:14px system-ui}canvas{display:block}#cap{position:fixed;left:0;right:0;bottom:8px;display:flex;justify-content:space-around}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="cap"></div>
+<script type="module">
+import * as THREE from 'three';
+import { makeHero } from './hero.js';
+
+// [label, turn, speed, run, air, vy, swing, tilt, climb, action]
+const SHEETS = {
+  turn: [['Front', 0], ['Three quarter', 0.7], ['Side', Math.PI / 2], ['Back', Math.PI]],
+  moves: [['Walk', Math.PI / 2, 2.6], ['Run', Math.PI / 2, 5.4, true], ['Jump', 0.9, 2, false, 0.2, 2], ['Swing', 0.9, 5, true, 0.2, -4, 1, 0.4], ['Climb', Math.PI, 0, false, 0, 0, 0, 0, 1], ['Wave', 0, 0, false, 0, 0, 0, 0, null, 'wave'], ['Point', 0.7, 0, false, 0, 0, 0, 0, null, 'point'], ['Cheer', 0, 0, false, 0, 0, 0, 0, null, 'cheer']],
+};
+const name = new URLSearchParams(location.search).get('sheet') || 'turn';
+const sheet = SHEETS[name] || SHEETS.turn;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#16265a');
+const camera = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.1, 50);
+const gap = 0.72, width = gap * sheet.length;
+camera.position.set(0, 0.95, Math.max(3.8, width / (2 * Math.tan(THREE.MathUtils.degToRad(10)) * camera.aspect)));
+camera.lookAt(0, 0.58, 0);
+
+const world = { THREE, crispU: { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: { value: camera.position } } };
+const figures = sheet.map((row, i) => {
+  const me = makeHero(world);
+  me.root.position.x = (i - (sheet.length - 1) / 2) * gap; me.root.rotation.y = row[1];
+  scene.add(me.root);
+  document.getElementById('cap').append(Object.assign(document.createElement('span'), { textContent: row[0] }));
+  return { me, row };
+});
+const step = (dt) => figures.forEach(({ me, row: [, , speed = 0, run = false, air = 0, vy = 0, swing = 0, tilt = 0, climb = null] }) => me.animate(dt, speed, run, air, vy, swing, tilt, climb));
+for (let i = 0; i < 40; i++) step(1 / 60);
+figures.forEach(({ me, row }) => row[9] && me[row[9]]());
+for (let i = 0; i < 24; i++) step(1 / 60);
+renderer.setAnimationLoop(() => { if (!location.hash.includes('still')) step(1 / 60); renderer.render(scene, camera); document.body.dataset.ready = 1; });
+</script>
+</body>
+</html>
