@@ -1,12 +1,13 @@
-// The visitor you steer: an original snap-together toy figure of Bidipta, built from simple
-// shapes and posed in code. Side-swept black hair, rounded glasses, a pale denim jacket open
-// over a white mandarin-collar sweatshirt, a watch, a crescent-moon tattoo, jeans, sneakers.
-// Drawn crisp on top of the painting so it reads as a toy walking through a canvas.
+// The visitor you steer: an original figure of Bidipta, built from curved surfaces and posed in
+// code. Side-swept black hair, rounded glasses, a pale denim jacket open over a white
+// mandarin-collar sweatshirt, a watch, a crescent-moon tattoo, jeans, sneakers.
+// Drawn crisp on top of the painting so it reads as a figure walking through a canvas.
 
 const VS = /* glsl */`
-uniform float uOut; varying vec3 vWP; varying vec3 vN;
+uniform float uOut; varying vec3 vWP; varying vec3 vN; varying vec3 vOP;
 void main(){
- vec4 wp=modelMatrix*vec4(position,1.);
+ vOP=position;
+ vec4 wp=modelMatrix*vec4(position+normal*uOut,1.);
  vWP=wp.xyz; vN=normalize(mat3(modelMatrix)*normal);
  gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
@@ -14,182 +15,235 @@ const OCC = /* glsl */`
 uniform sampler2D tDepth; uniform vec2 uRes; uniform float uOcc;
 void occ(){ if(uOcc>.5){ float d=texture2D(tDepth,gl_FragCoord.xy/uRes).r; if(gl_FragCoord.z>d+.00004) discard; } }`;
 const FS = /* glsl */`
-uniform vec3 uColor; uniform vec3 uCam; uniform float uGloss; uniform float uGlow;
-varying vec3 vWP; varying vec3 vN;
+uniform vec3 uColor; uniform vec3 uCam; uniform float uGloss; uniform float uGlow; uniform float uClay;
+varying vec3 vWP; varying vec3 vN; varying vec3 vOP;
 ${OCC}
+float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float dents(vec3 p){ return n3(p*26.)*.85+n3(p*70.)*.15; }
 void main(){
  occ();
- vec3 N=normalize(vN), V=normalize(uCam-vWP);
- // a studio key light that follows the camera, so the toy always reads against the night
- vec3 L=normalize(V*.55+vec3(-.25,.8,0.));
- vec3 F=normalize(vec3(.45,.25,-.7));
- float dif=max(dot(N,L),0.), fill=max(dot(N,F),0.);
- vec3 col=uColor*(.62+.42*dif)+uColor*vec3(1.,.74,.4)*fill*.12;
+ vec3 N=normalize(gl_FrontFacing?vN:-vN), V=normalize(uCam-vWP);
+ float mark=0.;
+ if(uClay>0.){ // thumb dents, fixed to the figure so they do not swim
+  float e=.006, d0=dents(vOP); mark=d0-.5;
+  vec3 g=vec3(dents(vOP+vec3(e,0,0))-d0,dents(vOP+vec3(0,e,0))-d0,dents(vOP+vec3(0,0,e))-d0)/e;
+  N=normalize(N-g*uClay*.0075);
+ }
+ // a studio key light that follows the camera, so the figure always reads against the night
+ vec3 L=normalize(V*.55+vec3(-.25,.8,0.)), F=normalize(vec3(.45,.25,-.7));
+ float dif=max(dot(N,L)*.75+.25,0.), fill=max(dot(N,F),0.);
+ vec3 col=uColor*(.56+.5*dif)*(1.+mark*.05*uClay)+uColor*vec3(1.,.74,.4)*fill*.12;
  float sp=pow(max(dot(N,normalize(L+V)),0.),56.)*.85+pow(max(dot(N,normalize(F+V)),0.),24.)*.35;
  col+=vec3(1.,.98,.92)*sp*uGloss;
- col+=vec3(.5,.66,1.)*pow(1.-max(dot(N,V),0.),3.)*.22;
+ col+=vec3(.5,.66,1.)*pow(1.-max(dot(N,V),0.),3.)*.16;
  col+=uColor*uGlow;
  gl_FragColor=vec4(col,1.);
 }`;
 const INK_FS = /* glsl */`
 ${OCC}
-void main(){ occ(); gl_FragColor=vec4(.035,.04,.08,1.); }`;
+void main(){ occ(); gl_FragColor=vec4(.06,.07,.13,1.); }`;
 
-export function makeHero(world) {
-  const { THREE } = world;
+// same body, three finishes
+export const STYLES = {
+  cartoon: { thigh: 0.21, shin: 0.2, legs: 1, torso: 1, head: 1, gloss: 0.18, line: 0.0045, clay: 0 },
+  vinyl: { thigh: 0.115, shin: 0.115, legs: 1.12, torso: 0.86, head: 2.05, gloss: 0.95, line: 0.006, clay: 0 },
+  clay: { thigh: 0.17, shin: 0.165, legs: 1.2, torso: 1.02, head: 1.32, gloss: 0, line: 0, clay: 1 },
+};
+
+export function makeHero(world, { style = 'cartoon' } = {}) {
+  const { THREE } = world, ST = STYLES[style];
   const C = {
-    skin: '#f0bd8c', nose: '#e6a977', lip: '#c4705a', hair: '#1c1a1d', white: '#ffffff', iris: '#5a3420', frame: '#141218', rim: '#3a3d44',
-    shirt: '#fbfaf7', fold: '#c9ccd2', denim: '#a5c1e0', seam: '#7896ba', metal: '#8b929c',
+    skin: '#f0bd8c', nose: '#e8ad7c', lip: '#b9604e', hair: '#1f1d21', white: '#ffffff', iris: '#5a3420', dark: '#141218', rim: '#3a3d44',
+    shirt: '#fbfaf7', fold: '#c3c7ce', denim: '#a5c1e0', seam: '#7393b8', metal: '#7d848f',
     jeans: '#587fae', jeansSeam: '#40618a', shoe: '#f2f3f5', shoePanel: '#b4b9c1', sole: '#8f959e', watch: '#1b1b22', face: '#8fd3ff', ink: '#2a3a63',
   };
   const CU = world.crispU || { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: { value: new THREE.Vector3() } };
   const mats = new Map();
-  const plastic = (color, gloss = 0.6, glow = 0) => {
+  const paint = (color, gloss = ST.gloss, glow = 0) => {
     const k = color + gloss + glow;
-    if (!mats.has(k)) mats.set(k, new THREE.ShaderMaterial({ uniforms: { ...CU, uColor: { value: new THREE.Color(color).convertLinearToSRGB() }, uGloss: { value: gloss }, uGlow: { value: glow } }, vertexShader: VS, fragmentShader: FS }));
+    // (the shader writes straight to the screen, so colours are handed over in screen space)
+    if (!mats.has(k)) mats.set(k, new THREE.ShaderMaterial({ uniforms: { ...CU, uOut: { value: 0 }, uClay: { value: ST.clay }, uColor: { value: new THREE.Color(color).convertLinearToSRGB() }, uGloss: { value: gloss }, uGlow: { value: glow } }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide }));
     return mats.get(k);
   };
-  const inkMat = new THREE.ShaderMaterial({ uniforms: { ...CU }, vertexShader: VS, fragmentShader: INK_FS, side: THREE.BackSide });
-  // (the shader writes straight to the screen, so colours are handed over in screen space)
-  // an outline shell: each corner pushed out along the average of the faces that meet there
-  const shell = (geo, t) => {
-    const g = geo.clone(), P = g.attributes.position, N = g.attributes.normal, sum = new Map();
-    const key = (i) => `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`;
-    for (let i = 0; i < P.count; i++) { const k = key(i), v = sum.get(k) || [0, 0, 0]; v[0] += N.getX(i); v[1] += N.getY(i); v[2] += N.getZ(i); sum.set(k, v); }
-    for (let i = 0; i < P.count; i++) { const v = sum.get(key(i)), l = Math.hypot(v[0], v[1], v[2]) || 1; P.setXYZ(i, P.getX(i) + v[0] / l * t, P.getY(i) + v[1] / l * t, P.getZ(i) + v[2] / l * t); }
-    return g;
-  };
-  const part = (parent, geo, color, { at = [0, 0, 0], line = 0.009, gloss, glow } = {}) => {
-    const m = new THREE.Mesh(geo, plastic(color, gloss, glow));
-    m.position.set(...at); parent.add(m);
-    if (line) m.add(new THREE.Mesh(shell(geo, line), inkMat));
+  // the outline goes down first and leaves no depth, so everything drawn after covers it
+  // except around the silhouette: no lines at the joints
+  const inkMat = new THREE.ShaderMaterial({ uniforms: { ...CU, uOut: { value: ST.line } }, vertexShader: VS, fragmentShader: INK_FS, side: THREE.BackSide, depthWrite: false });
+  const part = (parent, geo, color, { at = [0, 0, 0], rot, ink = false, gloss, glow } = {}) => {
+    const m = new THREE.Mesh(geo, paint(color, gloss, glow));
+    m.position.set(...at); if (rot) m.rotation.set(...rot); m.renderOrder = 1; parent.add(m);
+    if (ink && ST.line) { const o = new THREE.Mesh(geo, inkMat); o.renderOrder = 0; m.add(o); }
     return m;
   };
-  const flush = { line: 0 }; // printed details: no outline of their own
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  // a box with softened corners, like moulded plastic
-  const rbox = (w, h, d, r, seg = 3) => {
-    const g = new THREE.BoxGeometry(w, h, d, seg * 2, seg * 2, seg * 2), P = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3();
-    const hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i);
-      c.set(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z)));
-      v.sub(c); if (v.lengthSq() > 1e-9) v.setLength(r); v.add(c); P.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.computeVertexNormals(); return g;
-  };
   const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+  const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  const PI = Math.PI;
+
+  // a surface from fn(u, v) -> [x, y, z]; u runs round from the front toward +x, v runs upward
+  const surface = (fn, nu, nv, closed = true) => {
+    const pos = [], idx = [], row = closed ? nu : nu + 1;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i < row; i++) pos.push(...fn(i / nu, j / nv));
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = j * row + i, b = j * row + (i + 1) % row; idx.push(a, b, a + row, b, b + row, a + row);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  // rings [y, half width, half depth, z offset], bottom to top, blended into one body
+  const ringAt = (rings, v) => {
+    const n = rings.length - 1, t = clamp(v, 0, 1) * n, i = Math.min(n - 1, Math.floor(t)), k = t - i, at = (j) => rings[clamp(j, 0, n)];
+    return [0, 1, 2, 3].map((c) => {
+      const [a, b, d, e] = [at(i - 1)[c] || 0, at(i)[c] || 0, at(i + 1)[c] || 0, at(i + 2)[c] || 0];
+      return b + 0.5 * k * (d - a + k * (2 * a - 5 * b + 4 * d - e + k * (3 * (b - d) + e - a)));
+    });
+  };
+  const around = ([y, rx, rz, oz], a, out = 0, pow = 2.3) => {
+    const s = Math.sin(a), c = Math.cos(a), e = 2 / pow;
+    return [Math.sign(s) * Math.abs(s) ** e * Math.max(0, rx + out), y, Math.sign(c) * Math.abs(c) ** e * Math.max(0, rz + out) + oz];
+  };
+  const loft = (rings, { out = 0, pow, from, to, nu = 40, nv = 28, cap = true } = {}) => from
+    ? surface((u, v) => { const r = ringAt(rings, v); return around(r, lerp(from(r), to(r), u), out, pow); }, nu, nv, false)
+    : surface((u, v) => { const r = ringAt(rings, cap ? clamp(v * 1.08 - 0.04, 0, 1) : v); if (cap && (v === 0 || v === 1)) r[1] = r[2] = 0; return around(r, u * 2 * PI, out, pow); }, nu, nv);
+  // a limb hanging from the origin; round at the joint, round or cut off at the end
+  const limb = (r0, r1, len, round = true) => surface((u, v) => {
+    let y, r;
+    if (v < 0.2) { const f = (v / 0.2 - 1) * PI / 2; y = -len + (round ? r1 * Math.sin(f) : 0); r = r1 * Math.cos(f); }
+    else if (v > 0.8) { const f = (v - 0.8) / 0.2 * PI / 2; y = r0 * Math.sin(f); r = r0 * Math.cos(f); }
+    else { const k = (v - 0.2) / 0.6; y = lerp(-len, 0, k); r = lerp(r1, r0, k); }
+    return [Math.sin(u * 2 * PI) * r, y, Math.cos(u * 2 * PI) * r];
+  }, 24, 20);
+  const ball = (x, y, z) => new THREE.SphereGeometry(1, 24, 18).scale(x, y, z);
+  const wire = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 20, r, 8);
 
   const root = new THREE.Group();
   const body = group(root);
   if (world.crisp) world.crisp.push(body);
 
-  // legs: hip and knee, straight jeans over sneakers
+  // legs: straight jeans over sneakers
+  const T = ST.legs, foot = 0.046, hipY = ST.thigh + ST.shin + foot;
   const legs = [-1, 1].map((s) => {
-    const hip = group(body, s * 0.068, 0.43);
-    part(hip, rbox(0.118, 0.225, 0.128, 0.024).translate(0, -0.095, 0), C.jeans);
-    const knee = group(hip, 0, -0.2);
-    part(knee, rbox(0.116, 0.195, 0.126, 0.022).translate(0, -0.08, 0), C.jeans);
-    part(knee, box(0.12, 0.004, 0.13), C.jeansSeam, { at: [0, -0.164, 0], line: 0 });
-    part(knee, rbox(0.112, 0.058, 0.185, 0.026).translate(0, -0.192, 0.03), C.shoe);
-    part(knee, rbox(0.12, 0.024, 0.196, 0.01).translate(0, -0.219, 0.03), C.sole, { line: 0.005 });
-    part(knee, rbox(0.116, 0.03, 0.05, 0.012).translate(0, -0.194, -0.04), C.shoePanel, flush);
-    for (const z of [0.062, 0.08, 0.098]) part(knee, box(0.05, 0.005, 0.007), C.shoePanel, { at: [0, -0.163 - (z - 0.062) * 0.12, z], line: 0 });
+    const hip = group(body, s * 0.052 * T, hipY);
+    part(hip, limb(0.056 * T, 0.047 * T, ST.thigh), C.jeans, { ink: true });
+    const knee = group(hip, 0, -ST.thigh);
+    part(knee, limb(0.047 * T, 0.049 * T, ST.shin - 0.004, false), C.jeans, { ink: true });
+    part(knee, loft([[-ST.shin + 0.008, 0.0494 * T, 0.0494 * T], [-ST.shin + 0.012, 0.0494 * T, 0.0494 * T]], { nv: 1, cap: false, pow: 2 }), C.jeansSeam);
+    const shoe = group(knee, 0, -ST.shin); shoe.scale.setScalar(T);
+    const drop = foot / T;
+    part(shoe, loft([[-drop, 0.039, 0.076, 0.026], [-drop + 0.004, 0.042, 0.08, 0.026], [-drop + 0.016, 0.042, 0.08, 0.026], [-drop + 0.02, 0.04, 0.078, 0.026]], { pow: 2.5 }), C.sole, { ink: true });
+    part(shoe, loft([[-drop + 0.016, 0.038, 0.076, 0.026], [-drop + 0.03, 0.038, 0.072, 0.024], [-drop + 0.044, 0.036, 0.056, 0.01], [-drop + 0.062, 0.034, 0.04, -0.004]], { pow: 2.3 }), C.shoe, { ink: true });
+    for (let i = 0; i < 3; i++) part(shoe, wire([[-0.018, -drop + 0.052 - i * 0.006, 0.045 + i * 0.013], [0, -drop + 0.057 - i * 0.006, 0.047 + i * 0.013], [0.018, -drop + 0.052 - i * 0.006, 0.045 + i * 0.013]], 0.0026), C.shoePanel);
     return { hip, knee };
   });
-  part(body, rbox(0.255, 0.08, 0.142, 0.024).translate(0, 0.45, 0), C.jeans);
+  part(body, loft([[hipY - 0.012, 0.1 * T, 0.05 * T], [hipY + 0.01, 0.106 * T, 0.055 * T], [hipY + 0.06, 0.1 * T, 0.058 * T]]), C.jeans, { ink: true });
 
   // torso: a pale denim jacket worn open over a white mandarin-collar sweatshirt
-  const torso = group(body, 0, 0.48);
-  const front = 0.08; // the jacket's front face
-  part(torso, rbox(0.282, 0.31, front * 2, 0.042, 4).translate(0, 0.152, 0), C.denim);
-  part(torso, rbox(0.088, 0.312, 0.02, 0.008).translate(0, 0.146, front - 0.006), C.shirt, flush);
-  part(torso, box(0.004, 0.07, 0.003), C.fold, { at: [0, 0.262, front + 0.005], line: 0 }); // short zip
-  part(torso, rbox(0.29, 0.034, front * 2 + 0.01, 0.014).translate(0, 0.012, 0), C.denim, { line: 0.005 }); // waistband
-  part(torso, rbox(0.082, 0.04, 0.012, 0.004).translate(0, 0.011, front + 0.002), C.shirt, flush); // open there too
-  for (const s of [-1, 1]) {
-    part(torso, rbox(0.022, 0.3, 0.014, 0.005).translate(s * 0.052, 0.148, front + 0.002), C.denim, { line: 0.004 }); // button band
-    for (const y of [0.012, 0.075, 0.138, 0.2]) part(torso, new THREE.CylinderGeometry(0.0062, 0.0062, 0.005, 12).rotateX(Math.PI / 2), C.metal, { at: [s * 0.052, y, front + 0.011], line: 0, gloss: 1.2 });
-    part(torso, box(0.066, 0.004, 0.003), C.seam, { at: [s * 0.097, 0.212, front], line: 0 }); // yoke seam
-    part(torso, rbox(0.052, 0.026, 0.008, 0.004), C.denim, { at: [s * 0.095, 0.196, front + 0.002], line: 0.003 }); // pocket flap
-    part(torso, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 10).rotateX(Math.PI / 2), C.metal, { at: [s * 0.095, 0.191, front + 0.008], line: 0, gloss: 1.2 });
-    for (const x of [0.078, 0.112]) part(torso, box(0.003, 0.15, 0.003), C.seam, { at: [s * x, 0.106, front], line: 0 });
-    // the collar: a pointed leaf folded down on each side
-    const leaf = new THREE.Shape([[0, 0.004], [0.062, 0.01], [0.082, -0.03], [0.03, -0.074]].map(([x, y]) => new THREE.Vector2(s * x, y)));
-    const c = part(torso, new THREE.ExtrudeGeometry(leaf, { depth: 0.01, bevelEnabled: false }), C.denim, { at: [s * 0.026, 0.316, front - 0.004], line: 0.006 });
-    c.rotation.set(-0.16, s * 0.1, 0);
-  }
-  part(torso, new THREE.CylinderGeometry(0.066, 0.094, 0.034, 28, 1, true, 0.75, Math.PI * 2 - 1.5), C.denim, { at: [0, 0.314, -0.006], line: 0.004 }); // collar round the back
-  part(torso, box(0.222, 0.004, 0.003), C.seam, { at: [0, 0.212, -front], line: 0 });
-  for (const x of [-0.05, 0.05]) part(torso, box(0.003, 0.17, 0.003), C.seam, { at: [x, 0.12, -front], line: 0 });
-  part(torso, new THREE.CylinderGeometry(0.052, 0.056, 0.034, 24), C.shirt, { at: [0, 0.322, 0], line: 0.004 }); // mandarin band
-
-  // head: rounded, narrowing to the chin
-  const head = group(torso, 0, 0.31);
-  const HEAD = { w: 0.19, h: 0.2, d: 0.172, r: 0.066, y: 0.13 };
-  const jaw = (y) => { const k = Math.min(1, Math.max(0, (0.115 - y) / 0.085)); return 1 - 0.2 * k * k; };
-  // the head's surface pushed outward by grow(direction, point): the same form makes the skull and the hair
-  const skull = (seg, grow = () => 0) => {
-    const g = rbox(HEAD.w, HEAD.h, HEAD.d, HEAD.r, seg), P = g.attributes.position, p = new THREE.Vector3(), n = new THREE.Vector3();
-    const c = [HEAD.w / 2 - HEAD.r, HEAD.h / 2 - HEAD.r, HEAD.d / 2 - HEAD.r], lim = (v, m) => Math.max(-m, Math.min(m, v));
-    for (let i = 0; i < P.count; i++) {
-      p.fromBufferAttribute(P, i);
-      n.set(p.x - lim(p.x, c[0]), p.y - lim(p.y, c[1]), p.z - lim(p.z, c[2])).normalize();
-      const y = p.y + HEAD.y, t = grow(n, { x: p.x, y, z: p.z }), j = jaw(y);
-      P.setXYZ(i, p.x * j + n.x * t, y + n.y * t, p.z * (0.5 + j / 2) + n.z * t);
-    }
-    g.computeVertexNormals(); return g;
+  const torso = group(body, 0, hipY + 0.03); torso.scale.setScalar(ST.torso);
+  const JACKET = [[-0.004, 0.117, 0.079], [0.05, 0.116, 0.079], [0.13, 0.12, 0.08], [0.2, 0.134, 0.079], [0.245, 0.133, 0.071], [0.278, 0.092, 0.058], [0.3, 0.05, 0.046]];
+  const OPEN = 0.034, edge = (r) => Math.asin(clamp(OPEN / Math.max(r[1], OPEN), 0, 1)) ** 1.15;
+  part(torso, loft(JACKET, { out: -0.009 }), C.shirt, { gloss: ST.gloss * 0.5 });
+  part(torso, loft(JACKET, { from: edge, to: (r) => 2 * PI - edge(r), nu: 60 }), C.denim, { ink: true });
+  // a patch lying on the jacket, slightly raised with soft edges
+  const patch = (x0, x1, y0, y1, h, back = false) => {
+    const zOf = (x, y) => {
+      let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ringAt(JACKET, m)[0] < y) lo = m; else hi = m; }
+      const r = ringAt(JACKET, lo); return r[2] * (1 - Math.min(1, Math.abs(x) / r[1]) ** 2.3) ** (1 / 2.3);
+    };
+    return surface((u, v) => {
+      const x = lerp(x0, x1, u), y = lerp(y0, y1, v), lift = (1 - (2 * u - 1) ** 8) * (1 - (2 * v - 1) ** 8);
+      return back ? [-x, y, -(zOf(x, y) + 0.0008 + h * lift)] : [x, y, zOf(x, y) + 0.0008 + h * lift];
+    }, 12, 10, false);
   };
-  part(head, new THREE.CylinderGeometry(0.04, 0.042, 0.06, 16), C.skin, { at: [0, 0.02, 0], line: 0 });
-  part(head, skull(6), C.skin);
-  for (const s of [-1, 1]) part(head, new THREE.SphereGeometry(0.02, 12, 10).scale(0.55, 1.05, 0.8), C.skin, { at: [s * 0.096, 0.122, -0.006], line: 0.004 });
+  const button = (x, y) => { const m = patch(x - 0.001, x + 0.001, y - 0.001, y + 0.001, 0), z = m.attributes.position.getZ(0); part(torso, ball(0.0052, 0.0052, 0.003), C.metal, { at: [x, y, z + 0.006], gloss: 0.8 }); };
+  for (const s of [-1, 1]) {
+    const strip = (x0, x1, y0, y1, h, color) => part(torso, s > 0 ? patch(x0, x1, y0, y1, h) : patch(-x1, -x0, y0, y1, h), color);
+    strip(0.036, 0.0545, 0.0, 0.262, 0.0045, C.denim); strip(0.0545, 0.0565, 0.02, 0.262, 0.001, C.seam); // button band
+    for (const y of [0.012, 0.075, 0.138, 0.2]) button(s * 0.0455, y);
+    strip(0.0565, 0.112, 0.2085, 0.211, 0.001, C.seam); // yoke
+    strip(0.064, 0.104, 0.178, 0.2045, 0.0015, C.seam); strip(0.0655, 0.1025, 0.1795, 0.2045, 0.0055, C.denim); button(s * 0.084, 0.187); // pocket flap
+    strip(0.07, 0.0722, 0.024, 0.178, 0.001, C.seam); strip(0.096, 0.0982, 0.024, 0.178, 0.001, C.seam);
+  }
+  part(torso, loft([[-0.01, 0.119, 0.081], [-0.002, 0.121, 0.083], [0.014, 0.121, 0.083], [0.022, 0.118, 0.081]], { from: edge, to: (r) => 2 * PI - edge(r), nu: 60, nv: 10 }), C.denim, { ink: true });
+  part(torso, patch(-0.1, 0.1, 0.2085, 0.211, 0.001, true), C.seam);
+  for (const x of [-0.045, 0.045]) part(torso, patch(x - 0.0011, x + 0.0011, 0.024, 0.2085, 0.001, true), C.seam);
+  // the collar folds over at the neck and drops to a point on each side of the opening
+  part(torso, surface((u, v) => {
+    const a = lerp(0.42, 2 * PI - 0.42, u), near = 1 - smooth(0.42, 1.5, Math.min(a, 2 * PI - a));
+    const r = lerp(0.094 - near * 0.004, 0.053, smooth(0, 1, v)), y = lerp(0.272 - near * 0.036, 0.322 - near * 0.014, v) + Math.sin(v * PI) * 0.006;
+    return [Math.sin(a) * r, y, Math.cos(a) * r * 0.92 + near * 0.008 * (1 - v)];
+  }, 60, 12, false), C.denim, { ink: true });
+  part(torso, loft([[0.27, 0.05, 0.05], [0.31, 0.0445, 0.0445], [0.33, 0.0435, 0.0435]], { pow: 2 }), C.shirt); // mandarin band
+  part(torso, wire([[0, 0.312, 0.046], [0, 0.285, 0.056], [0, 0.25, 0.066]], 0.0016), C.fold); // short zip
 
+  // head: an egg that narrows to the chin
+  const head = group(torso, 0, 0.315 - (ST.head - 1) * 0.022); head.scale.setScalar(ST.head);
+  const HY = 0.122;
+  const headAt = (a, f, out = 0) => {
+    const y = Math.sin(f), c = Math.cos(f), t = Math.max(0, -y), full = c ** 0.88;
+    return [Math.sin(a) * (full * 0.094 * (1 - 0.3 * t ** 1.6) + out * c), HY + y * (0.118 + out), Math.cos(a) * (full * 0.097 * (1 - 0.12 * t) + out * c)];
+  };
+  // the spot on the face at a given x and y
+  const faceAt = (x, y, out = 0) => {
+    const f = Math.asin(clamp((y - HY) / 0.118, -1, 1)), wide = headAt(PI / 2, f)[0];
+    return headAt(Math.asin(clamp(x / wide, -1, 1)), f, out);
+  };
+  const ballHead = (fn, nu = 48, nv = 40) => surface((u, v) => { const a = u * 2 * PI, f = (v - 0.5) * PI; return headAt(a, f, fn ? fn(a > PI ? a - 2 * PI : a, f) : 0); }, nu, nv);
+  part(torso, loft([[0.285, 0.036, 0.036], [0.315, 0.033, 0.033], [0.365, 0.036, 0.036]], { pow: 2 }), C.skin); // the neck keeps its size under a big head
+  part(head, ballHead(), C.skin, { ink: true });
+  for (const s of [-1, 1]) {
+    part(head, ball(0.011, 0.021, 0.015), C.skin, { at: [s * 0.094, 0.114, -0.004], rot: [0, 0, s * -0.12], ink: true });
+    part(head, ball(0.005, 0.012, 0.008), C.nose, { at: [s * 0.102, 0.114, -0.001] });
+  }
   // hair: one mass that hugs the skull, brushed to the side. The hairline is a height for each
   // direction round the head (0 = forehead, PI = nape); below it the surface sinks into the head.
-  const LINE = [[0, 0.19], [0.6, 0.186], [0.85, 0.168], [1.12, 0.128], [1.3, 0.122], [1.42, 0.15], [1.8, 0.15], [2.1, 0.1], [Math.PI, 0.082]];
-  const hairline = (a) => {
-    let i = 1; while (i < LINE.length - 1 && a > LINE[i][0]) i++;
-    const [a0, y0] = LINE[i - 1], [a1, y1] = LINE[i], k = Math.min(1, (a - a0) / (a1 - a0));
-    return y0 + (y1 - y0) * k * k * (3 - 2 * k);
-  };
-  part(head, skull(16, (n, p) => {
-    const a = Math.atan2(p.x, p.z), side = Math.max(0, Math.cos(a)) * p.x * 0.09; // the fringe dips a little to one side
-    const k = Math.min(1, Math.max(0, (p.y - hairline(Math.abs(a)) - side + 0.01) / 0.02)), cover = k * k * (3 - 2 * k);
-    const top = Math.max(0, n.y), strands = Math.sin((p.x * 0.75 + p.z) * 150 + p.x * p.x * 900) * 0.0022 * (0.35 + top);
-    return -0.012 + cover * (0.022 + top * 0.012 + strands);
-  }), C.hair, { line: 0.006, gloss: 0.35 });
+  const LINE = [[0, 0.184], [0.5, 0.182], [0.85, 0.166], [1.08, 0.13], [1.26, 0.112], [1.4, 0.14], [1.8, 0.14], [2.1, 0.08], [PI, 0.058]];
+  const hairline = (a) => { let i = 1; while (i < LINE.length - 1 && a > LINE[i][0]) i++; return lerp(LINE[i - 1][1], LINE[i][1], smooth(LINE[i - 1][0], LINE[i][0], a)); };
+  part(head, ballHead((a, f) => {
+    const y = HY + Math.sin(f) * 0.118, up = Math.max(0, Math.sin(f)), frontness = Math.max(0, Math.cos(a));
+    const cover = smooth(-0.009, 0.011, y - hairline(Math.abs(a)) - frontness * Math.sin(a) * 0.012);
+    const x = Math.sin(a) * Math.cos(f), z = Math.cos(a) * Math.cos(f);
+    const sweep = 0.007 * smooth(-0.9, 0.2, -x) * frontness; // a little more body on the side it is brushed to
+    const strands = Math.sin((x * 0.8 + z) * 15 + x * x * 7) * 0.0026 * (0.3 + up);
+    return -0.01 + cover * (0.021 + up * 0.014 + sweep + strands);
+  }, 120, 90), C.hair, { ink: true, gloss: ST.clay ? 0 : Math.max(0.3, ST.gloss * 0.6) });
 
-  // face: brown eyes behind thin rounded glasses
+  // face: brown eyes behind thin rounded glasses, and an easy smile
   for (const s of [-1, 1]) {
-    part(head, new THREE.SphereGeometry(0.016, 14, 10).scale(1.2, 0.82, 0.3), C.white, { at: [s * 0.041, 0.128, 0.0835], line: 0, gloss: 0.2 });
-    part(head, new THREE.SphereGeometry(0.0095, 12, 10).scale(1, 1.05, 0.35), C.iris, { at: [s * 0.04, 0.128, 0.087], line: 0 });
-    part(head, new THREE.SphereGeometry(0.0052, 10, 8).scale(1, 1, 0.35), C.frame, { at: [s * 0.04, 0.128, 0.0898], line: 0, gloss: 1.4 });
-    const brow = part(head, rbox(0.042, 0.008, 0.008, 0.0035, 2), C.hair, { at: [s * 0.044, 0.17, 0.086], line: 0 }); brow.rotation.set(0, s * 0.16, s * -0.1);
-    part(head, new THREE.TorusGeometry(0.031, 0.0032, 8, 32).scale(1.1, 0.94, 1), C.rim, { at: [s * 0.043, 0.126, 0.097], line: 0, gloss: 1 });
-    part(head, box(0.02, 0.006, 0.005), C.rim, { at: [s * 0.086, 0.136, 0.095], line: 0 });
-    part(head, box(0.004, 0.006, 0.1), C.rim, { at: [s * 0.097, 0.136, 0.047], line: 0 });
+    const turn = [0, s * 0.36, 0], ex = s * 0.0375, ey = 0.124;
+    part(head, ball(0.0185, 0.0135, 0.005), C.white, { at: faceAt(ex, ey, -0.001), rot: turn, gloss: 0.1 });
+    part(head, ball(0.0098, 0.0104, 0.004), C.iris, { at: faceAt(ex * 0.98, ey, 0.0022), rot: turn });
+    part(head, ball(0.0056, 0.006, 0.003), C.dark, { at: faceAt(ex * 0.98, ey, 0.0046), rot: turn });
+    part(head, ball(0.0022, 0.0022, 0.002), C.white, { at: faceAt(ex * 0.98 + 0.003, ey + 0.004, 0.0068), glow: 0.2 });
+    part(head, wire([-0.019, -0.006, 0.008, 0.02].map((d, i) => faceAt(s * (0.038 + d), ey + 0.0135 + [-0.003, 0.0012, 0.0012, -0.004][i], 0.001)), 0.0019), C.dark); // lash line
+    part(head, wire([0.016, 0.03, 0.046, 0.06].map((x, i) => faceAt(s * x, 0.158 + [0, 0.0045, 0.005, -0.002][i], 0.0015)), 0.0034), C.hair);
+    const c = faceAt(ex * 1.06, ey - 0.002, 0.013);
+    part(head, new THREE.TorusGeometry(0.0305, 0.0026, 10, 48).scale(1.06, 0.94, 1), C.rim, { at: c, rot: [0, s * 0.2, 0], gloss: 0.6 });
+    part(head, wire([[c[0] + s * 0.031, ey + 0.008, c[2] - 0.006], [s * 0.088, ey + 0.009, 0.058], [s * 0.1, ey + 0.006, 0.02], [s * 0.101, ey + 0.002, -0.004]], 0.0022), C.rim);
   }
-  part(head, box(0.02, 0.0045, 0.005), C.rim, { at: [0, 0.133, 0.098], line: 0 });
-  part(head, new THREE.SphereGeometry(0.012, 12, 10).scale(0.85, 1.2, 0.8), C.nose, { at: [0, 0.099, 0.086], line: 0, gloss: 0.3 });
-  part(head, new THREE.TorusGeometry(0.024, 0.0036, 6, 18, Math.PI * 0.7).rotateZ(Math.PI * 1.15).scale(1, 0.6, 0.5), C.lip, { at: [0, 0.079, 0.0835], line: 0 });
+  { const z = faceAt(0, 0.128, 0.012)[2]; part(head, wire([[-0.0105, 0.127, z - 0.001], [0, 0.131, z + 0.001], [0.0105, 0.127, z - 0.001]], 0.0024), C.rim); }
+  part(head, ball(0.0105, 0.012, 0.011), C.nose, { at: faceAt(0, 0.094, 0.001), gloss: ST.gloss * 0.6 });
+  part(head, wire([-0.026, -0.013, 0, 0.014, 0.028].map((x) => faceAt(x, 0.0655 + 26 * x * x * (x > 0 ? 0.55 : 0.4), 0.0012)), 0.0023), C.lip);
 
-  // arms: shoulder and elbow, full denim sleeves with buttoned cuffs
+  // arms: full denim sleeves with buttoned cuffs
   const arms = [-1, 1].map((s) => {
-    const sh = group(torso, s * 0.172, 0.258);
-    part(sh, rbox(0.082, 0.165, 0.094, 0.034, 4).translate(0, -0.052, 0), C.denim);
+    const sh = group(torso, s * 0.122, 0.217);
+    part(sh, limb(0.045, 0.039, 0.125), C.denim, { ink: true });
     const el = group(sh, 0, -0.125);
-    part(el, rbox(0.076, 0.112, 0.086, 0.028).translate(0, -0.04, 0), C.denim);
-    part(el, rbox(0.08, 0.024, 0.09, 0.01).translate(0, -0.088, 0), C.denim, { line: 0.004 });
-    part(el, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 10).rotateZ(Math.PI / 2), C.metal, { at: [s * 0.041, -0.088, 0.018], line: 0, gloss: 1.2 });
+    part(el, limb(0.039, 0.034, 0.1, false), C.denim, { ink: true });
+    part(el, loft([[-0.108, 0.034, 0.034], [-0.104, 0.0365, 0.0365], [-0.088, 0.0365, 0.0365], [-0.084, 0.035, 0.035]], { pow: 2, nv: 10 }), C.denim, { ink: true });
+    part(el, ball(0.003, 0.005, 0.005), C.metal, { at: [s * 0.0355, -0.096, 0.01], gloss: 0.8 });
     const wr = group(el, 0, -0.125);
-    part(wr, new THREE.CylinderGeometry(0.022, 0.022, 0.04, 14), C.skin, { at: [0, 0.012, 0], line: 0 });
-    part(wr, rbox(0.044, 0.062, 0.056, 0.02).translate(0, -0.03, 0), C.skin, { line: 0.006 });
-    part(wr, rbox(0.02, 0.036, 0.02, 0.009, 2), C.skin, { at: [0, -0.018, 0.034], line: 0.004 }); // thumb
+    part(wr, limb(0.02, 0.021, 0.03), C.skin, { at: [0, 0.022, 0] });
+    part(wr, ball(0.021, 0.033, 0.027), C.skin, { at: [0, -0.034, 0.002], ink: true });
+    part(wr, limb(0.0095, 0.008, 0.022), C.skin, { at: [0, -0.018, 0.022], rot: [-0.35, 0, 0], ink: true }); // thumb
     if (s > 0) { // their left wrist: the watch
-      part(wr, new THREE.CylinderGeometry(0.029, 0.029, 0.014, 20), C.watch, { at: [0, 0.012, 0], line: 0.002 });
-      part(wr, new THREE.CylinderGeometry(0.014, 0.014, 0.008, 20).rotateZ(Math.PI / 2), C.face, { at: [0.031, 0.012, 0], line: 0.002, glow: 0.3 });
+      part(wr, loft([[0.001, 0.0225, 0.0225], [0.003, 0.0245, 0.0245], [0.011, 0.0245, 0.0245], [0.013, 0.0225, 0.0225]], { pow: 2, nv: 8 }), C.watch);
+      part(wr, ball(0.0045, 0.012, 0.012), C.watch, { at: [0.0245, 0.007, 0] });
+      part(wr, ball(0.0045, 0.0095, 0.0095), C.face, { at: [0.026, 0.007, 0], glow: 0.3 });
     } else { // the back of their right hand: a small crescent moon
-      part(wr, new THREE.TorusGeometry(0.0105, 0.003, 6, 18, Math.PI * 1.25).rotateZ(0.9).rotateY(-Math.PI / 2), C.ink, { at: [-0.022, -0.03, 0], line: 0 });
+      part(wr, new THREE.TorusGeometry(0.0085, 0.0022, 8, 20, PI * 1.25).rotateZ(0.9).rotateY(-PI / 2), C.ink, { at: [-0.0205, -0.034, 0.002] });
     }
     const tip = group(wr, 0, -0.055);
     return { sh, el, wr, tip };
@@ -205,7 +259,6 @@ export function makeHero(world) {
   shadow.position.y = 0.015; root.add(shadow);
 
   let phase = 0, t = 0, lean = 0, look = 0, lookT = 0, wave = 0, pointT = 0, landT = 0, airK = 0, swingK = 0, tiltK = 0, flipT = 0, climbK = 0, climbPh = 0, headY = 0;
-  const lerp = (a, b, k) => a + (b - a) * k;
   const to = (obj, axis, value, k) => { obj.rotation[axis] = lerp(obj.rotation[axis], value, k); };
 
   // speed in units per second; run picks the sprint; air is height off the ground (or 0)

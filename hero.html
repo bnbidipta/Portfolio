@@ -15,10 +15,11 @@ import { makeHero } from './hero.js';
 
 // [label, turn, speed, run, air, vy, swing, tilt, climb, action]
 const SHEETS = {
+  compare: ['cartoon', 'vinyl', 'clay'].flatMap((s) => [['', 0.3], ['', Math.PI / 2 - 0.35, 2.6], ['', Math.PI - 0.5]].map((r, i) => Object.assign(i === 1 ? [s, ...r.slice(1)] : r, { style: s }))),
   turn: [['Front', 0], ['Three quarter', 0.7], ['Side', Math.PI / 2], ['Back', Math.PI]],
   moves: [['Walk', Math.PI / 2, 2.6], ['Run', Math.PI / 2, 5.4, true], ['Jump', 0.9, 2, false, 0.2, 2], ['Swing', 0.9, 5, true, 0.2, -4, 1, 0.4], ['Climb', Math.PI, 0, false, 0, 0, 0, 0, 1], ['Wave', 0, 0, false, 0, 0, 0, 0, null, 'wave'], ['Point', 0.7, 0, false, 0, 0, 0, 0, null, 'point']],
 };
-const name = new URLSearchParams(location.search).get('sheet') || 'turn';
+const query = new URLSearchParams(location.search), name = query.get('sheet') || 'turn', style = query.get('style') || 'cartoon';
 const sheet = SHEETS[name] || SHEETS.turn;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -33,7 +34,7 @@ camera.lookAt(0, 0.58, 0);
 
 const world = { THREE, crispU: { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: { value: camera.position } } };
 const figures = sheet.map((row, i) => {
-  const me = makeHero(world);
+  const me = makeHero(world, { style: row.style || style });
   me.root.position.x = (i - (sheet.length - 1) / 2) * gap; me.root.rotation.y = row[1];
   scene.add(me.root);
   document.getElementById('cap').append(Object.assign(document.createElement('span'), { textContent: row[0] }));
