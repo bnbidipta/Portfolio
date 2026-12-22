@@ -120,9 +120,28 @@ export function makeHero(world) {
   part(head, new THREE.CylinderGeometry(0.04, 0.042, 0.05, 14), C.skin, { at: [0, 0.015, 0], line: 0 });
   part(head, rbox(0.19, 0.19, 0.17, 0.065, 4).translate(0, 0.128, 0), C.skin);
   for (const s of [-1, 1]) part(head, new THREE.SphereGeometry(0.022, 10, 8).scale(0.6, 1, 0.8), C.skin, { at: [s * 0.097, 0.12, -0.005], line: 0.004 });
-  part(head, rbox(0.2, 0.075, 0.182, 0.036).translate(0, 0.208, -0.008), C.hair);
-  part(head, rbox(0.198, 0.115, 0.06, 0.028).translate(0, 0.156, -0.062), C.hair, flush);
-  const quiff = part(head, rbox(0.14, 0.042, 0.07, 0.02), C.hair, { at: [0.012, 0.24, 0.042], line: 0.006 }); quiff.rotation.set(-0.3, 0, -0.14);
+  // short textured crop: hugs the skull with short sides/back, sideburns, fuller front and overlapping tufts
+  part(head, rbox(0.202, 0.108, 0.178, 0.052, 4), C.hair, { at: [0, 0.182, -0.008], line: 0.007 });
+  const backHair = part(head, rbox(0.194, 0.105, 0.076, 0.034, 3), C.hair, { at: [0, 0.132, -0.052], line: 0.006 }); backHair.rotation.x = 0.14;
+  const frontTop = part(head, rbox(0.156, 0.046, 0.088, 0.022, 3), C.hair, { at: [0, 0.222, 0.018], line: 0.005 }); frontTop.rotation.x = -0.14;
+  for (const s of [-1, 1]) {
+    part(head, rbox(0.022, 0.06, 0.076, 0.01, 2), C.hair, { at: [s * 0.09, 0.166, -0.008], line: 0.004 });
+    const sb = part(head, rbox(0.014, 0.038, 0.02, 0.006, 2), C.hair, { at: [s * 0.091, 0.122, 0.022], line: 0 }); sb.rotation.x = 0.12;
+  }
+  for (const [w, h, d, r, at, rot, line] of [
+    [0.044, 0.024, 0.042, 0.01, [-0.02, 0.194, 0.063], [0.32, 0.12, 0.14], 0],
+    [0.048, 0.026, 0.046, 0.011, [0.016, 0.196, 0.064], [0.28, -0.08, -0.18], 0],
+    [0.036, 0.024, 0.04, 0.01, [-0.058, 0.188, 0.05], [0.3, 0.38, 0.22], 0],
+    [0.036, 0.024, 0.04, 0.01, [0.058, 0.188, 0.05], [0.3, -0.38, -0.22], 0],
+    [0.056, 0.024, 0.052, 0.011, [0.024, 0.236, 0.036], [-0.22, -0.18, -0.16], 0.002],
+    [0.052, 0.022, 0.05, 0.01, [-0.032, 0.234, 0.022], [-0.18, 0.22, 0.15], 0.002],
+    [0.062, 0.022, 0.054, 0.01, [0.004, 0.24, -0.008], [-0.08, 0.1, -0.08], 0.002],
+    [0.054, 0.022, 0.048, 0.01, [-0.026, 0.226, -0.044], [0.18, 0.16, 0.12], 0],
+    [0.05, 0.022, 0.046, 0.01, [0.034, 0.224, -0.042], [0.2, -0.2, -0.14], 0],
+  ]) {
+    const tuft = part(head, rbox(w, h, d, r, 2), C.hair, { at, line });
+    tuft.rotation.set(...rot);
+  }
   for (const s of [-1, 1]) {
     part(head, new THREE.SphereGeometry(0.012, 10, 8).scale(1, 1.2, 0.4), C.frame, { at: [s * 0.042, 0.128, 0.086], line: 0 });
     const brow = part(head, box(0.038, 0.009, 0.006), C.hair, { at: [s * 0.043, 0.166, 0.089], line: 0 }); brow.rotation.z = s * -0.1;
