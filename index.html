@@ -876,7 +876,7 @@ async function start() {
   applyAbout(); renderList(); setCount();
   try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
   renderLoves();
-  const [mod, chr, THREE] = await Promise.all([import('./world.js'), import('./character.js'), import('three')]);
+  const [mod, chr, THREE, { reach, pickCamera, LIFT_ONLY }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js')]);
   progress(55, 'Painting the city');
   await new Promise((r) => setTimeout(r, 30));
   let renderer;
@@ -998,15 +998,12 @@ async function start() {
   const speedEl = $('speed');
 
   // the follow camera: orbit around you, never through a wall
-  const C = { yaw: 0, pitch: 0.2, dist: 3.4, cur: 3.4, tx: 0, ty: 0.95, tz: 84 };
+  const C = { yaw: 0, pitch: 0.2, dist: 3.4, cur: 3.4, lift: 0, tx: 0, ty: 0.95, tz: 84 };
   const dir = new THREE.Vector3(), tgt = new THREE.Vector3();
+  const wall = (x, y, z) => world.blocked(x, y, z, 0.2);
   function camPose(yaw, pitch, dist, x, y, z, out) {
+    const d = reach({ yaw, pitch, dist, x, y, z }, wall);
     dir.set(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
-    let d = dist;
-    for (let s = 0.3; s <= dist; s += 0.12) {
-      const px = x - dir.x * s, py = y - dir.y * s, pz = z - dir.z * s;
-      if (py < 0.15 || world.blocked(px, py, pz, 0.2)) { d = Math.max(0.45, s - 0.25); break; }
-    }
     out.set(x - dir.x * d, Math.max(0.2, y - dir.y * d), z - dir.z * d);
     return d;
   }
@@ -1089,17 +1086,17 @@ async function start() {
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
   function travelTo(x, z, h, done) {
     path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0;
-    const yaw = h + Math.PI;
-    const end = new THREE.Vector3(); camPose(yaw, 0.2, 3.4, x, 0.95, z, end);
-    if (reduce) { P.x = x; P.z = z; P.h = h; C.yaw = yaw; C.pitch = 0.2; C.tx = x; C.tz = z; done && done(); return; }
+    const { yaw, pitch } = pickCamera({ yaw: h + Math.PI, pitch: 0.2, dist: 3.4, x, y: 0.95, z }, wall);
+    const end = new THREE.Vector3(); camPose(yaw, pitch, 3.4, x, 0.95, z, end);
+    if (reduce) { P.x = x; P.z = z; P.h = h; C.yaw = yaw; C.pitch = pitch; C.tx = x; C.tz = z; done && done(); return; }
     const start = camera.position.clone(), look0 = new THREE.Vector3(C.tx, C.ty, C.tz);
     const d = Math.hypot(x - P.x, z - P.z);
-    travel = { start, end, look0, look1: new THREE.Vector3(x, 0.95, z), apex: Math.min(70, 18 + d * 0.45), t: 0, dur: Math.min(3.2, 1.6 + d / 60), x, z, h, yaw, moved: false, done };
+    travel = { start, end, look0, look1: new THREE.Vector3(x, 0.95, z), apex: Math.min(70, 18 + d * 0.45), t: 0, dur: Math.min(3.2, 1.6 + d / 60), x, z, h, yaw, pitch, moved: false, done };
     busy = 'travel';
   }
   function arrival(i) {
     const h = heroes[i], s = h.p.bx < 0 ? 1 : -1;
-    const [x, z] = nearestWalkable(h.p.bx + s * 8.75, h.p.bz + 2.2);
+    const [x, z] = nearestWalkable(h.p.bx + s * 6.5, h.p.bz + 0.6); // the middle of the street, so the camera has room behind
     return { x, z, h: Math.atan2(h.p.bx + s * 3 - x, h.p.bz - z) };
   }
   // choose the door you can reach soonest
@@ -1488,7 +1485,7 @@ async function start() {
       tgt.lerpVectors(travel.look0, travel.look1, e); tgt.y += Math.sin(Math.PI * e) * 8;
       camera.lookAt(tgt);
       if (k > 0.5 && !travel.moved) { travel.moved = true; P.x = travel.x; P.z = travel.z; P.h = travel.h; P.vx = P.vz = 0; }
-      if (k >= 1) { const t = travel; travel = null; busy = ''; C.yaw = t.yaw; C.pitch = 0.2; C.tx = t.x; C.tz = t.z; C.cur = camera.position.distanceTo(t.look1); t.done && t.done(); }
+      if (k >= 1) { const t = travel; travel = null; busy = ''; C.yaw = t.yaw; C.pitch = t.pitch; C.tx = t.x; C.tz = t.z; C.cur = camera.position.distanceTo(t.look1); t.done && t.done(); }
     }
 
     const under = world.floorAt(P.x, P.z, P.y);
@@ -1529,9 +1526,13 @@ async function start() {
       C.tx += (P.x - C.tx) * kf; C.tz += (P.z - C.tz) * kf;
       if (path && !busy && now - lastDrag > 1500) C.yaw = angLerp(C.yaw, P.h + Math.PI, Math.min(1, dt * 1.4));
       if (swing && now - lastDrag > 1200 && Math.hypot(swing.vx, swing.vz) > 1.5) C.yaw = angLerp(C.yaw, Math.atan2(swing.vx, swing.vz) + Math.PI, Math.min(1, dt * 1.6));
-      const want = camPose(C.yaw, C.pitch, C.dist + Math.min(4, (P.y - under) * 0.3) + (climb ? 1.4 : 0) + speedK * 2.5, C.tx, C.ty, C.tz, camGoal);
+      const far = C.dist + Math.min(4, (P.y - under) * 0.3) + (climb ? 1.4 : 0) + speedK * 2.5;
+      const room = pickCamera({ yaw: C.yaw, pitch: C.pitch, dist: far, x: C.tx, y: C.ty, z: C.tz }, wall, LIFT_ONLY);
+      C.lift += (room.pitch - C.pitch - C.lift) * Math.min(1, dt * 4);
+      const want = camPose(C.yaw, C.pitch + C.lift, far, C.tx, C.ty, C.tz, camGoal);
       C.cur = want < C.cur ? want : C.cur + (want - C.cur) * Math.min(1, dt * 3);
-      camPose(C.yaw, C.pitch, C.cur, C.tx, C.ty, C.tz, camGoal);
+      camPose(C.yaw, C.pitch + C.lift, C.cur, C.tx, C.ty, C.tz, camGoal);
+      if (!busy) me.root.visible = C.cur >= 1.2;
       if (intro) {
         intro.t += dt; const k = Math.min(1, intro.t / intro.dur), e = ease(k);
         const a = intro.p0, b = intro.p1;
