@@ -4,9 +4,8 @@
 // Drawn crisp on top of the painting so it reads as a figure walking through a canvas.
 
 const VS = /* glsl */`
-uniform float uOut; varying vec3 vWP; varying vec3 vN; varying vec3 vOP;
+uniform float uOut; varying vec3 vWP; varying vec3 vN;
 void main(){
- vOP=position;
  vec4 wp=modelMatrix*vec4(position+normal*uOut,1.);
  vWP=wp.xyz; vN=normalize(mat3(modelMatrix)*normal);
  gl_Position=projectionMatrix*viewMatrix*wp;
@@ -15,27 +14,16 @@ const OCC = /* glsl */`
 uniform sampler2D tDepth; uniform vec2 uRes; uniform float uOcc;
 void occ(){ if(uOcc>.5){ float d=texture2D(tDepth,gl_FragCoord.xy/uRes).r; if(gl_FragCoord.z>d+.00004) discard; } }`;
 const FS = /* glsl */`
-uniform vec3 uColor; uniform vec3 uCam; uniform float uGloss; uniform float uGlow; uniform float uClay;
-varying vec3 vWP; varying vec3 vN; varying vec3 vOP;
+uniform vec3 uColor; uniform vec3 uCam; uniform float uGloss; uniform float uGlow;
+varying vec3 vWP; varying vec3 vN;
 ${OCC}
-float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
- return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float dents(vec3 p){ return n3(p*26.)*.85+n3(p*70.)*.15; }
 void main(){
  occ();
  vec3 N=normalize(gl_FrontFacing?vN:-vN), V=normalize(uCam-vWP);
- float mark=0.;
- if(uClay>0.){ // thumb dents, fixed to the figure so they do not swim
-  float e=.006, d0=dents(vOP); mark=d0-.5;
-  vec3 g=vec3(dents(vOP+vec3(e,0,0))-d0,dents(vOP+vec3(0,e,0))-d0,dents(vOP+vec3(0,0,e))-d0)/e;
-  N=normalize(N-g*uClay*.0075);
- }
  // a studio key light that follows the camera, so the figure always reads against the night
  vec3 L=normalize(V*.55+vec3(-.25,.8,0.)), F=normalize(vec3(.45,.25,-.7));
  float dif=max(dot(N,L)*.75+.25,0.), fill=max(dot(N,F),0.);
- vec3 col=uColor*(.56+.5*dif)*(1.+mark*.05*uClay)+uColor*vec3(1.,.74,.4)*fill*.12;
+ vec3 col=uColor*(.56+.5*dif)+uColor*vec3(1.,.74,.4)*fill*.12;
  float sp=pow(max(dot(N,normalize(L+V)),0.),56.)*.85+pow(max(dot(N,normalize(F+V)),0.),24.)*.35;
  col+=vec3(1.,.98,.92)*sp*uGloss;
  col+=vec3(.5,.66,1.)*pow(1.-max(dot(N,V),0.),3.)*.16;
@@ -46,15 +34,10 @@ const INK_FS = /* glsl */`
 ${OCC}
 void main(){ occ(); gl_FragColor=vec4(.06,.07,.13,1.); }`;
 
-// same body, three finishes
-export const STYLES = {
-  cartoon: { thigh: 0.21, shin: 0.2, legs: 1, torso: 1, head: 1, gloss: 0.18, line: 0.0045, clay: 0 },
-  vinyl: { thigh: 0.115, shin: 0.115, legs: 1.12, torso: 0.86, head: 2.05, gloss: 0.95, line: 0.006, clay: 0 },
-  clay: { thigh: 0.17, shin: 0.165, legs: 1.2, torso: 1.02, head: 1.32, gloss: 0, line: 0, clay: 1 },
-};
+const THIGH = 0.21, SHIN = 0.2, GLOSS = 0.18, LINE_W = 0.0045;
 
-export function makeHero(world, { style = 'cartoon' } = {}) {
-  const { THREE } = world, ST = STYLES[style];
+export function makeHero(world) {
+  const { THREE } = world;
   const C = {
     skin: '#f0bd8c', nose: '#e8ad7c', lip: '#b9604e', hair: '#1f1d21', white: '#ffffff', iris: '#5a3420', dark: '#141218', rim: '#3a3d44',
     shirt: '#fbfaf7', fold: '#c3c7ce', denim: '#a5c1e0', seam: '#7393b8', metal: '#7d848f',
@@ -62,19 +45,19 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
   };
   const CU = world.crispU || { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: { value: new THREE.Vector3() } };
   const mats = new Map();
-  const paint = (color, gloss = ST.gloss, glow = 0) => {
+  const paint = (color, gloss = GLOSS, glow = 0) => {
     const k = color + gloss + glow;
-    // (the shader writes straight to the screen, so colours are handed over in screen space)
-    if (!mats.has(k)) mats.set(k, new THREE.ShaderMaterial({ uniforms: { ...CU, uOut: { value: 0 }, uClay: { value: ST.clay }, uColor: { value: new THREE.Color(color).convertLinearToSRGB() }, uGloss: { value: gloss }, uGlow: { value: glow } }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide }));
+    // (the shader writes straight to the screen, so the hex goes in as it is, whatever three's colour management says)
+    if (!mats.has(k)) mats.set(k, new THREE.ShaderMaterial({ uniforms: { ...CU, uOut: { value: 0 }, uColor: { value: new THREE.Color().setHex(parseInt(color.slice(1), 16), THREE.LinearSRGBColorSpace) }, uGloss: { value: gloss }, uGlow: { value: glow } }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide }));
     return mats.get(k);
   };
   // the outline goes down first and leaves no depth, so everything drawn after covers it
   // except around the silhouette: no lines at the joints
-  const inkMat = new THREE.ShaderMaterial({ uniforms: { ...CU, uOut: { value: ST.line } }, vertexShader: VS, fragmentShader: INK_FS, side: THREE.BackSide, depthWrite: false });
+  const inkMat = new THREE.ShaderMaterial({ uniforms: { ...CU, uOut: { value: LINE_W } }, vertexShader: VS, fragmentShader: INK_FS, side: THREE.BackSide, depthWrite: false });
   const part = (parent, geo, color, { at = [0, 0, 0], rot, ink = false, gloss, glow } = {}) => {
     const m = new THREE.Mesh(geo, paint(color, gloss, glow));
     m.position.set(...at); if (rot) m.rotation.set(...rot); m.renderOrder = 1; parent.add(m);
-    if (ink && ST.line) { const o = new THREE.Mesh(geo, inkMat); o.renderOrder = 0; m.add(o); }
+    if (ink) { const o = new THREE.Mesh(geo, inkMat); o.renderOrder = 0; m.add(o); }
     return m;
   };
   const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
@@ -123,27 +106,28 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
   if (world.crisp) world.crisp.push(body);
 
   // legs: straight jeans over sneakers
-  const T = ST.legs, foot = 0.046, hipY = ST.thigh + ST.shin + foot;
+  const foot = 0.046, hipY = THIGH + SHIN + foot;
   const legs = [-1, 1].map((s) => {
-    const hip = group(body, s * 0.052 * T, hipY);
-    part(hip, limb(0.056 * T, 0.047 * T, ST.thigh), C.jeans, { ink: true });
-    const knee = group(hip, 0, -ST.thigh);
-    part(knee, limb(0.047 * T, 0.049 * T, ST.shin - 0.004, false), C.jeans, { ink: true });
-    part(knee, loft([[-ST.shin + 0.008, 0.0494 * T, 0.0494 * T], [-ST.shin + 0.012, 0.0494 * T, 0.0494 * T]], { nv: 1, cap: false, pow: 2 }), C.jeansSeam);
-    const shoe = group(knee, 0, -ST.shin); shoe.scale.setScalar(T);
-    const drop = foot / T;
-    part(shoe, loft([[-drop, 0.039, 0.076, 0.026], [-drop + 0.004, 0.042, 0.08, 0.026], [-drop + 0.016, 0.042, 0.08, 0.026], [-drop + 0.02, 0.04, 0.078, 0.026]], { pow: 2.5 }), C.sole, { ink: true });
-    part(shoe, loft([[-drop + 0.016, 0.038, 0.076, 0.026], [-drop + 0.03, 0.038, 0.072, 0.024], [-drop + 0.044, 0.036, 0.056, 0.01], [-drop + 0.062, 0.034, 0.04, -0.004]], { pow: 2.3 }), C.shoe, { ink: true });
-    for (let i = 0; i < 3; i++) part(shoe, wire([[-0.018, -drop + 0.052 - i * 0.006, 0.045 + i * 0.013], [0, -drop + 0.057 - i * 0.006, 0.047 + i * 0.013], [0.018, -drop + 0.052 - i * 0.006, 0.045 + i * 0.013]], 0.0026), C.shoePanel);
+    const hip = group(body, s * 0.052, hipY);
+    part(hip, limb(0.056, 0.047, THIGH), C.jeans, { ink: true });
+    const knee = group(hip, 0, -THIGH);
+    part(knee, limb(0.047, 0.049, SHIN - 0.004, false), C.jeans, { ink: true });
+    part(knee, loft([[-SHIN + 0.008, 0.0494, 0.0494], [-SHIN + 0.012, 0.0494, 0.0494]], { nv: 1, cap: false, pow: 2 }), C.jeansSeam);
+    const shoe = group(knee, 0, -SHIN);
+    part(shoe, loft([[-foot, 0.039, 0.076, 0.026], [-foot + 0.004, 0.042, 0.08, 0.026], [-foot + 0.016, 0.042, 0.08, 0.026], [-foot + 0.02, 0.04, 0.078, 0.026]], { pow: 2.5 }), C.sole, { ink: true });
+    part(shoe, loft([[-foot + 0.016, 0.038, 0.076, 0.026], [-foot + 0.03, 0.038, 0.072, 0.024], [-foot + 0.044, 0.036, 0.056, 0.01], [-foot + 0.062, 0.034, 0.04, -0.004]], { pow: 2.3 }), C.shoe, { ink: true });
+    for (let i = 0; i < 3; i++) part(shoe, wire([[-0.018, -foot + 0.052 - i * 0.006, 0.045 + i * 0.013], [0, -foot + 0.057 - i * 0.006, 0.047 + i * 0.013], [0.018, -foot + 0.052 - i * 0.006, 0.045 + i * 0.013]], 0.0026), C.shoePanel);
     return { hip, knee };
   });
-  part(body, loft([[hipY - 0.012, 0.1 * T, 0.05 * T], [hipY + 0.01, 0.106 * T, 0.055 * T], [hipY + 0.06, 0.1 * T, 0.058 * T]]), C.jeans, { ink: true });
+  part(body, loft([[hipY - 0.05, 0.02, 0.022], [hipY - 0.02, 0.07, 0.044], [hipY + 0.012, 0.104, 0.056], [hipY + 0.06, 0.1, 0.06]]), C.jeans, { ink: true });
+  part(body, wire([[0.004, hipY + 0.045, 0.0605], [0.004, hipY + 0.012, 0.0585], [0.003, hipY - 0.014, 0.0495]], 0.0011), C.jeansSeam);
+  part(body, wire([[0.018, hipY + 0.045, 0.0605], [0.018, hipY + 0.016, 0.0585], [0.012, hipY + 0.0, 0.0545], [0.004, hipY - 0.006, 0.052]], 0.0009), C.jeansSeam);
 
   // torso: a pale denim jacket worn open over a white mandarin-collar sweatshirt
-  const torso = group(body, 0, hipY + 0.03); torso.scale.setScalar(ST.torso);
+  const torso = group(body, 0, hipY + 0.03);
   const JACKET = [[-0.004, 0.117, 0.079], [0.05, 0.116, 0.079], [0.13, 0.12, 0.08], [0.2, 0.134, 0.079], [0.245, 0.133, 0.071], [0.278, 0.092, 0.058], [0.3, 0.05, 0.046]];
   const OPEN = 0.034, edge = (r) => Math.asin(clamp(OPEN / Math.max(r[1], OPEN), 0, 1)) ** 1.15;
-  part(torso, loft(JACKET, { out: -0.009 }), C.shirt, { gloss: ST.gloss * 0.5 });
+  part(torso, loft(JACKET, { out: -0.009 }), C.shirt, { gloss: GLOSS * 0.5 });
   part(torso, loft(JACKET, { from: edge, to: (r) => 2 * PI - edge(r), nu: 60 }), C.denim, { ink: true });
   // a patch lying on the jacket, slightly raised with soft edges
   const patch = (x0, x1, y0, y1, h, back = false) => {
@@ -178,7 +162,7 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
   part(torso, wire([[0, 0.312, 0.046], [0, 0.285, 0.056], [0, 0.25, 0.066]], 0.0016), C.fold); // short zip
 
   // head: an egg that narrows to the chin
-  const head = group(torso, 0, 0.315 - (ST.head - 1) * 0.022); head.scale.setScalar(ST.head);
+  const head = group(torso, 0, 0.315);
   const HY = 0.122;
   const headAt = (a, f, out = 0) => {
     const y = Math.sin(f), c = Math.cos(f), t = Math.max(0, -y), full = c ** 0.88;
@@ -190,7 +174,7 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
     return headAt(Math.asin(clamp(x / wide, -1, 1)), f, out);
   };
   const ballHead = (fn, nu = 48, nv = 40) => surface((u, v) => { const a = u * 2 * PI, f = (v - 0.5) * PI; return headAt(a, f, fn ? fn(a > PI ? a - 2 * PI : a, f) : 0); }, nu, nv);
-  part(torso, loft([[0.285, 0.036, 0.036], [0.315, 0.033, 0.033], [0.365, 0.036, 0.036]], { pow: 2 }), C.skin); // the neck keeps its size under a big head
+  part(torso, loft([[0.285, 0.036, 0.036], [0.315, 0.033, 0.033], [0.365, 0.036, 0.036]], { pow: 2 }), C.skin);
   part(head, ballHead(), C.skin, { ink: true });
   for (const s of [-1, 1]) {
     part(head, ball(0.011, 0.021, 0.015), C.skin, { at: [s * 0.094, 0.114, -0.004], rot: [0, 0, s * -0.12], ink: true });
@@ -207,7 +191,7 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
     const sweep = 0.007 * smooth(-0.9, 0.2, -x) * frontness; // a little more body on the side it is brushed to
     const strands = Math.sin((x * 0.8 + z) * 15 + x * x * 7) * 0.0026 * (0.3 + up);
     return -0.01 + cover * (0.021 + up * 0.014 + sweep + strands);
-  }, 120, 90), C.hair, { ink: true, gloss: ST.clay ? 0 : Math.max(0.3, ST.gloss * 0.6) });
+  }, 120, 90), C.hair, { ink: true, gloss: 0.3 });
 
   // face: brown eyes behind thin rounded glasses, and an easy smile
   for (const s of [-1, 1]) {
@@ -223,7 +207,7 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
     part(head, wire([[c[0] + s * 0.031, ey + 0.008, c[2] - 0.006], [s * 0.088, ey + 0.009, 0.058], [s * 0.1, ey + 0.006, 0.02], [s * 0.101, ey + 0.002, -0.004]], 0.0022), C.rim);
   }
   { const z = faceAt(0, 0.128, 0.012)[2]; part(head, wire([[-0.0105, 0.127, z - 0.001], [0, 0.131, z + 0.001], [0.0105, 0.127, z - 0.001]], 0.0024), C.rim); }
-  part(head, ball(0.0105, 0.012, 0.011), C.nose, { at: faceAt(0, 0.094, 0.001), gloss: ST.gloss * 0.6 });
+  part(head, ball(0.0105, 0.012, 0.011), C.nose, { at: faceAt(0, 0.094, 0.001), gloss: GLOSS * 0.6 });
   part(head, wire([-0.026, -0.013, 0, 0.014, 0.028].map((x) => faceAt(x, 0.0655 + 26 * x * x * (x > 0 ? 0.55 : 0.4), 0.0012)), 0.0023), C.lip);
 
   // arms: full denim sleeves with buttoned cuffs
@@ -249,6 +233,33 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
     return { sh, el, wr, tip };
   });
 
+  // everything that moves together and shares a colour becomes one mesh: far fewer draw calls
+  const merge = (g) => {
+    const by = new Map();
+    for (const m of [...g.children]) {
+      if (!m.isMesh) { merge(m); continue; }
+      m.updateMatrix();
+      for (const [mat, order] of m.children.length ? [[m.material, 1], [inkMat, 0]] : [[m.material, 1]]) {
+        if (!by.has(mat)) by.set(mat, { order, geos: [] });
+        by.get(mat).geos.push(m.geometry.clone().applyMatrix4(m.matrix));
+      }
+      m.geometry.dispose(); g.remove(m);
+    }
+    for (const [mat, { order, geos }] of by) {
+      const pos = [], nor = [], idx = [];
+      for (const q of geos) {
+        const base = pos.length / 3, P = q.attributes.position.array, N = q.attributes.normal.array, I = q.index.array;
+        for (let i = 0; i < P.length; i++) { pos.push(P[i]); nor.push(N[i]); }
+        for (let i = 0; i < I.length; i++) idx.push(I[i] + base);
+        q.dispose();
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setIndex(idx);
+      const m = new THREE.Mesh(out, mat); m.renderOrder = order; g.add(m);
+    }
+  };
+  merge(body);
+
   // a soft painted shadow stays in the painting
   const shadowMat = new THREE.ShaderMaterial({
     uniforms: { uA: { value: 0.6 } }, transparent: true, depthWrite: false,
@@ -258,7 +269,7 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20).rotateX(-Math.PI / 2), shadowMat);
   shadow.position.y = 0.015; root.add(shadow);
 
-  let phase = 0, t = 0, lean = 0, look = 0, lookT = 0, wave = 0, pointT = 0, landT = 0, airK = 0, swingK = 0, tiltK = 0, flipT = 0, climbK = 0, climbPh = 0, headY = 0;
+  let phase = 0, t = 0, lean = 0, look = 0, lookT = 0, wave = 0, pointT = 0, pointWait = 0, cheerT = 0, cheerWait = 0, landT = 0, airK = 0, swingK = 0, tiltK = 0, flipT = 0, climbK = 0, climbPh = 0, headY = 0;
   const to = (obj, axis, value, k) => { obj.rotation[axis] = lerp(obj.rotation[axis], value, k); };
 
   // speed in units per second; run picks the sprint; air is height off the ground (or 0)
@@ -328,8 +339,21 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
     // a wave: hand up beside the head, forearm swinging
     if (wave > 0) { wave -= dt; arms[0].sh.rotation.x = -0.25; arms[0].sh.rotation.z = -2.3; arms[0].el.rotation.x = 0; arms[0].el.rotation.z = -0.5 + Math.sin(wave * 11) * 0.45; }
     else arms[0].el.rotation.z = 0;
-    // point back over the shoulder at the door behind, or ahead of you
-    if (pointT > 0) { pointT -= dt; arms[1].sh.rotation.x = -1.45; arms[1].sh.rotation.z = 0.35; arms[1].el.rotation.x = -0.1; }
+    // point: an arm out to the side and a little back, "this one here"
+    if (pointWait > 0 && (pointWait -= dt) <= 0) pointT = 1.8;
+    if (pointT > 0) {
+      pointT = moving ? 0 : pointT - dt;
+      const e = Math.min(1, pointT * 5, (1.8 - pointT) * 6);
+      to(arms[1].sh, 'x', 0.3, e); to(arms[1].sh, 'z', 1.75, e); to(arms[1].el, 'x', -0.12, e); to(head, 'y', 0.35, e);
+    }
+    // a little cheer: two hops with both arms up
+    if (cheerWait > 0 && (cheerWait -= dt) <= 0) cheerT = 0.9;
+    if (cheerT > 0) {
+      cheerT = moving ? 0 : cheerT - dt;
+      const e = Math.min(1, cheerT * 6, (0.9 - cheerT) * 8), up = Math.abs(Math.sin(cheerT / 0.9 * Math.PI * 2));
+      body.position.y += up * 0.09 * e;
+      for (let k = 0; k < 2; k++) { to(arms[k].sh, 'x', -0.2, e); to(arms[k].sh, 'z', (k ? 1 : -1) * 2.6, e); to(arms[k].el, 'x', -0.35, e); to(legs[k].knee, 'x', (1 - up) * 0.5, e); to(legs[k].hip, 'x', (1 - up) * -0.25, e); }
+    }
     // landing: one leg forward, one back, a hand down on the street
     if (landT > 0) {
       landT -= dt;
@@ -344,7 +368,8 @@ export function makeHero(world, { style = 'cartoon' } = {}) {
     root, animate,
     hand: (out) => arms[0].tip.getWorldPosition(out),
     wave: () => { wave = 1.4; },
-    point: () => { pointT = 1.6; },
+    point: (wait = 0.01) => { pointWait = wait; },
+    cheer: (wait = 0.01) => { cheerWait = wait; },
     land: () => { landT = 1.0; flipT = 0; },
     flip: () => { flipT = 0.62; },
   };

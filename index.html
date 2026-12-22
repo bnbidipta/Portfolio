@@ -928,7 +928,7 @@ async function start() {
   applyAbout(); renderList(); setCount();
   try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
   renderLoves();
-  const [mod, chr, THREE, { reach, pickCamera, LIFT_ONLY }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js')]);
+  const [mod, chr, THREE, { reach, pickCamera, LIFT_ONLY }, { makeHero }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js'), import('./hero.js')]);
   progress(55, 'Painting the city');
   await new Promise((r) => setTimeout(r, 30));
   let renderer;
@@ -945,7 +945,7 @@ async function start() {
   progress(80, 'Lighting the lamps');
 
   // you, and the people out for a walk
-  const me = chr.makeHero(world);
+  const me = makeHero(world);
   world.scene.add(me.root);
   const crowd = chr.makeCrowd(world, low ? 3 : 8, rng(11));
   const P = { x: 0, z: 84, y: 0, vy: 0, h: Math.PI, vx: 0, vz: 0, speed: 0, run: false };
@@ -1174,12 +1174,14 @@ async function start() {
   const skipDoor = () => { if (seq && seq.kind === 'in') seq.t = 9; };
   addEventListener('keydown', skipDoor);
   addEventListener('pointerdown', skipDoor);
+  const cheered = new Set();
   function exitDoor(i, then) {
     const d = heroes[i].doors.find((q) => Math.abs(q.wall - P.x) < 1.5) || heroes[i].doors[1];
     world.setDoor(i, d.side, 1);
     P.x = d.wall - d.side * 0.1; P.z = d.z; P.h = Math.atan2(d.side, 0); P.vx = P.vz = 0;
     C.yaw = d.side * Math.PI / 2; C.pitch = 0.16; C.tx = d.x; C.tz = d.z;
     me.root.visible = true;
+    if (!cheered.has(i)) { cheered.add(i); me.cheer(0.9); } // the first time out of each building
     seq = { kind: 'out', i, d, t: 0, then };
     busy = 'exiting';
     $('fade').style.opacity = 0;
@@ -1189,7 +1191,7 @@ async function start() {
   const api = {
     refreshSeen,
     // tour stop: land across the avenue from the building, facing its door
-    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; setCard(); }); },
+    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; me.point(1.1); setCard(); }); },
     // go into a building from wherever you are
     goIn(i, fast) {
       if (busy === 'entering' || busy === 'inside') return;
@@ -1414,7 +1416,7 @@ async function start() {
 
   const v = new THREE.Vector3(), camGoal = new THREE.Vector3();
   const angLerp = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
-  let stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
+  let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
   function frame(now) {
     if (dead) return;
     requestAnimationFrame(frame);
@@ -1515,6 +1517,12 @@ async function start() {
     let real = Math.hypot(P.x - bx, P.z - bz) / Math.max(dt, 1e-4);
     if (path && real < 0.2 && (gx || gz)) { path.stuck += dt; if (path.stuck > 0.8) { path = null; flag = null; } }
     if (Math.hypot(P.vx, P.vz) > 0.25 && !seq) P.h = angLerp(P.h, Math.atan2(P.vx, P.vz), Math.min(1, dt * 12));
+    // left alone for a moment: turn to face the visitor, and show the door you are standing at
+    if (real < 0.08 && grounded && !busy && !seq && !travel && !path && !swing && !climb && pageOpen === null && !intro) {
+      idle += dt;
+      if (idle > 2) P.h = reduce ? C.yaw : angLerp(P.h, C.yaw, Math.min(1, dt * 4));
+      if (idle > 2.8 && near >= 0 && pointed !== near) { pointed = near; me.point(); }
+    } else { idle = 0; if (near < 0) pointed = -1; }
     moved += real * dt; if (moved > 25) document.body.classList.add('learned');
 
     // door scenes: walking in, walking out
