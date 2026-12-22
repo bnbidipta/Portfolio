@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ledger: A family money app with an AI that answers from your own numbers · Bidipta Nandan</title>
+<meta name="description" content="Ledger keeps a family’s spending, loans, budgets, goals and net worth in one place, in rupees and on an April-to-March year. Its Ask AI tab answers questions from the family’s own rows only.">
+<link rel="canonical" href="https://bnbidipta.runs-on.dev/work/ledger/">
+<meta property="og:title" content="Ledger: A family money app with an AI that answers from your own numbers · Bidipta Nandan">
+<meta property="og:description" content="Ledger keeps a family’s spending, loans, budgets, goals and net worth in one place, in rupees and on an April-to-March year. Its Ask AI tab answers questions from the family’s own rows only.">
+<meta property="og:url" content="https://bnbidipta.runs-on.dev/work/ledger/">
+<meta property="og:image" content="https://bnbidipta.runs-on.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>body{margin:0;background:#081230;color:#f6eed4;font:17px/1.65 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+a{color:#f2c230}h1{font-size:40px;line-height:1.1;margin:16px 0 8px;color:#fff3c4}h2{font-size:22px;margin:32px 0 8px;color:#fff3c4}
+p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12px}nav{display:flex;flex-wrap:wrap;gap:8px 16px}</style>
+</head>
+<body>
+<main>
+<nav><a href="/">Bidipta Nandan, AI product manager</a><a href="/#work">All work</a></nav>
+<h1>Ledger</h1>
+<p>Ledger keeps a family’s spending, loans, budgets, goals and net worth in one place, in rupees and on an April-to-March year. Its Ask AI tab answers questions from the family’s own rows only.</p>
+<dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>gpt-oss-120b on Groq, answering only from the family’s own rows</dd><dt>Status</dt><dd>In private use by my family</dd></dl>
+<h2>The problem</h2>
+<p>A family’s money in India spans spending, loans (including education loans still in moratorium), budgets, goals and net worth, counted on an April-to-March year.</p>
+<h2>Who it is for</h2>
+<p>My own family. Sign-in is invite-only, by phone number and PIN.</p>
+<h2>Why AI, and what I left out</h2>
+<p>Ask AI answers questions about your money. The server builds its context from your own rows only, and the model is told to use only those numbers, never to present a planned figure as an actual one, and to say what is missing instead of guessing. The totals themselves are worked out in code, not by the model.</p>
+<h2>What I built</h2>
+<p>A web app on Next.js with a Hono and tRPC API, Supabase Postgres and Better Auth, with tabs for spending, loans, net worth, budgets, goals and Ask AI.</p>
+<h2>Trade-offs I made</h2>
+<p>Privacy before reach: row-level security on every table, rate limits, no search indexing, and the model key never reaches the browser. That keeps it a family tool rather than a public product.</p>
+<nav><a href="/#ledger">See it in the city</a></nav>
+</main>
+</body>
+</html>

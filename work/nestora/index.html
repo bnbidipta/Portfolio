@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nestora: Turns a house brief into a layout that passes code checks · Bidipta Nandan</title>
+<meta name="description" content="Nestora reads a family’s brief for their house, solves a room layout that fits it, and checks it against Indian building codes before anyone builds. An LLM reads the brief; rules and a solver do everything else.">
+<link rel="canonical" href="https://bnbidipta.runs-on.dev/work/nestora/">
+<meta property="og:title" content="Nestora: Turns a house brief into a layout that passes code checks · Bidipta Nandan">
+<meta property="og:description" content="Nestora reads a family’s brief for their house, solves a room layout that fits it, and checks it against Indian building codes before anyone builds. An LLM reads the brief; rules and a solver do everything else.">
+<meta property="og:url" content="https://bnbidipta.runs-on.dev/work/nestora/">
+<meta property="og:image" content="https://bnbidipta.runs-on.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>body{margin:0;background:#081230;color:#f6eed4;font:17px/1.65 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+a{color:#f2c230}h1{font-size:40px;line-height:1.1;margin:16px 0 8px;color:#fff3c4}h2{font-size:22px;margin:32px 0 8px;color:#fff3c4}
+p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12px}nav{display:flex;flex-wrap:wrap;gap:8px 16px}</style>
+</head>
+<body>
+<main>
+<nav><a href="/">Bidipta Nandan, AI product manager</a><a href="/#work">All work</a></nav>
+<h1>Nestora</h1>
+<p>Nestora reads a family’s brief for their house, solves a room layout that fits it, and checks it against Indian building codes before anyone builds. An LLM reads the brief; rules and a solver do everything else.</p>
+<dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>gpt-oss-120b on Groq reads the brief; a CP-SAT solver and rule checks do the rest</dd><dt>Result</dt><dd>97.6% of layouts pass all five code checks first time (500 synthetic briefs)</dd><dt>Status</dt><dd>Live, Phase 1 Mumbai pilot</dd></dl>
+<h2>The problem</h2>
+<p>Planning a house means turning a loose brief into rooms that fit together and pass building codes, and mistakes usually surface late, when they are costly to fix.</p>
+<h2>Who it is for</h2>
+<p>The Phase 1 pilot is a family in Mumbai building a two-storey house on a 30 by 40 ft plot, or fitting out a 1,500 sq ft 3BHK flat.</p>
+<h2>Why AI, and what I left out</h2>
+<p>The brief is the only messy part, so it is the only part an LLM touches. It turns the family’s own words into a list of constraints, and every field it keeps has to quote those words. It never outputs dimensions or geometry: plot size and facing are read by rules, a CP-SAT solver lays out the rooms, and five rule checks (area, law, structure, services, ergonomics) judge the result against IS 456, NBC 2016 and Mumbai’s building rules.</p>
+<h2>What I built</h2>
+<p>One House Twin record drives every view: floor plan, 3D structure, services, paint, decor and bill of quantities. A FastAPI backend runs 14 calculation services and the checks, and a Next.js and Three.js front end switches views on the same house.</p>
+<h2>How I measured it</h2>
+<p>The brief reader matches hand-checked labels on all 183 real Indian client briefs in its test set. On 500 synthetic briefs, 97.6% of layouts pass every check first time, but only 69.2% are feasible, and floors and parking match the request just 65% and 49% of the time; that is where the work is. A realism score trained on two public datasets of real plans tells real from shuffled 99.3% of the time, and generated plans score 0.31 to 0.44 against 0.57 for real homes. The pilot gate is 90% first-pass and an architect rating of 4 out of 5 on 50 designs.</p>
+<h2>Trade-offs I made</h2>
+<p>Rules over a model wherever a wrong number is unsafe, at the cost of flexibility. Emails and phone numbers are stripped before a brief reaches the model, and traces record timing and tokens but not the family’s words unless switched on. Without a model key the app falls back to a keyword reader instead of failing. The synthetic briefs gave fast coverage but are not real demand, so their results are marked unverified.</p>
+<h2>What I would do next</h2>
+<p>Run the 50-design architect review the pilot gate needs. Then train a ranker on which of two layouts architects prefer, and ship it only if it agrees with them more than 70% of the time.</p>
+<nav><a href="https://nestora-studio.vercel.app" rel="noopener">Try it live</a><a href="/#nestora">See it in the city</a></nav>
+</main>
+</body>
+</html>

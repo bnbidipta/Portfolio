@@ -4,8 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bidipta Nandan · AI product manager portfolio</title>
-<meta name="claude:search" content="A prototype portfolio landing page you play like a small game: a glossy snap-together toy figure walks, swings and climbs through the streets of a 3D night city in swirling post-impressionist brushstrokes, with a starry sky, golden lamps, yellow cabs that stop for you, people on the sidewalks and steam rising from manholes. Each glowing tower is one deployed web project; walk up to its door and step inside to open that project's page with build facts and a live link. Includes a minimap with fast travel, a visited-buildings counter, a guided tour and a plain project list. Similar to a gamified 3D interactive portfolio or a walkable city map.">
 <meta name="description" content="Bidipta Nandan, AI product manager: case studies on LLM products, evals and trade-offs, set in a walkable painted city.">
+<link rel="canonical" href="https://bnbidipta.runs-on.dev/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23081230'/%3E%3Ccircle cx='22' cy='10' r='5' fill='%23f2c230'/%3E%3Cpath d='M5 28V16h6v12M14 28V11h6v17M23 28V20h5v8' fill='%23f6eed4'/%3E%3C/svg%3E">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Bidipta Nandan · AI product manager portfolio">
+<meta property="og:description" content="Bidipta Nandan, AI product manager: case studies on LLM products, evals and trade-offs, set in a walkable painted city.">
+<meta property="og:url" content="https://bnbidipta.runs-on.dev/">
+<meta property="og:image" content="https://bnbidipta.runs-on.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfilePage", "url": "https://bnbidipta.runs-on.dev/", "mainEntity": {"@type": "Person", "name": "Bidipta Nandan", "jobTitle": "AI product manager", "description": "Bidipta Nandan, AI product manager: case studies on LLM products, evals and trade-offs, set in a walkable painted city.", "url": "https://bnbidipta.runs-on.dev/", "sameAs": ["https://www.linkedin.com/in/bidipta-nandan/", "https://github.com/bnbidipta"]}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat+Brush&family=Cinzel:wght@700&family=Figtree:wght@400;600;700&family=Rozha+One&display=swap" rel="stylesheet">
@@ -19,7 +27,7 @@ h1,h2,h3{font-family:"Caveat Brush",Figtree,cursive;font-weight:400;line-height:
 button,.btn{font:600 15px/1 Figtree,system-ui,sans-serif;min-height:44px;border-radius:999px;border:0;cursor:pointer;color:var(--deep);background:var(--sun);padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .18s var(--ease),background .2s,box-shadow .2s}
 button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(242,194,48,.28)}
 button:active,.btn:active{transform:scale(.96)}
-button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:focus-visible,a:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button.ghost{background:var(--glass);color:var(--cream);border:1.5px solid var(--line);box-shadow:none}
 button.ghost:hover{background:rgba(242,194,48,.16)}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
@@ -91,10 +99,13 @@ body.walking .top p{opacity:0;transform:translateY(-8px)}
 #count{margin:4px 0 0;font:19px/1.1 "Caveat Brush",cursive;color:#fff3c4}
 
 /* control hints */
-#keys{position:fixed;left:16px;bottom:18px;display:flex;flex-wrap:wrap;gap:6px;max-width:260px;transition:opacity .8s}
+#keys{position:fixed;left:16px;bottom:18px;max-width:260px;transition:opacity .8s}
+#keys div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#keys summary{width:max-content;cursor:pointer;font-size:13px;color:var(--cream);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 #keys span{font-size:12px;color:var(--soft);background:var(--glass);border:1px solid rgba(242,194,48,.3);border-radius:999px;padding:4px 10px}
 #keys b{color:#fff3c4}
-body.learned #keys{opacity:.35}
+@media(max-width:1000px){#keys{bottom:96px}} /* clear of the dock */
+body.learned #keys:not([open]){opacity:.35}
 #stick{position:fixed;left:18px;bottom:104px;width:120px;height:120px;border-radius:50%;background:rgba(8,18,48,.5);border:1.5px solid var(--line);touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,var(--sun));box-shadow:0 0 20px rgba(242,194,48,.55);transition:transform .12s}
 #stick.live #knob{transition:none}
@@ -278,6 +289,11 @@ body.touch #prompt.show{pointer-events:auto;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 body:not(.draft) .draftonly{display:none!important}
 </style>
+<noscript><style>
+#loading,#c,#topBtns,.dock,#keys,#mapBox,#cta button,.proto,#work .x,#closeWork,#workLead{display:none!important}
+body{overflow:auto!important}.top{position:static!important;opacity:1!important;transform:none!important}#work[hidden]{display:grid!important}#work{position:static!important}
+#headline{display:block!important;overflow:visible!important}
+</style></noscript>
 </head>
 <body class="intro">
 <canvas id="c" tabindex="0" aria-label="Painted 3D city at night. You walk a small character along the streets; each glowing tower is a project you can enter. Use the project list for a text version."></canvas>
@@ -298,7 +314,10 @@ body:not(.draft) .draftonly{display:none!important}
   <div id="stars" aria-hidden="true"></div>
   <p id="count">0 of 5 builds visited</p>
 </aside>
-<div id="keys" aria-hidden="true"><span><b>W A S D</b> walk</span><span><b>Shift</b> run</span><span><b>Space</b> jump, hold for higher</span><span><b>Push into a wall</b> climb, Space to kick off</span><span><b>Hold F</b> swing, let go to fling</span><span><b>Drag</b> look</span><span><b>Click</b> the street to walk there</span><span><b>E</b> go in</span></div>
+<details id="keys">
+  <summary>Controls</summary>
+  <div><span><b>W A S D</b> walk</span><span><b>Shift</b> run</span><span><b>Space</b> jump, hold for higher</span><span><b>Push into a wall</b> climb, Space to kick off</span><span><b>Hold F</b> swing, let go to fling</span><span><b>Drag</b> look</span><span><b>Click</b> the street to walk there</span><span><b>E</b> go in</span></div>
+</details>
 <div id="stick" hidden aria-hidden="true"><div id="knob"></div></div>
 <button id="swingBtn" hidden aria-label="Hold to web-swing">Swing<small>hold</small></button>
 <button id="jumpBtn" hidden aria-label="Jump">Jump</button>
@@ -306,7 +325,7 @@ body:not(.draft) .draftonly{display:none!important}
 <div id="toast" hidden role="status"></div>
 <nav class="dock" aria-label="Project tour">
   <button class="arrow ghost" id="prev" aria-label="Previous building">&#8249;</button>
-  <div class="card" id="card" aria-live="polite"><div><b id="cardName">6 buildings</b><span id="cardLine">One per shipped project. Walk to a glowing door, or take the tour</span></div><button id="enter">Start tour</button></div>
+  <div class="card" id="card" aria-live="polite"><div><b id="cardName">5 projects</b><span id="cardLine">One per shipped project. Walk to a glowing door, or take the tour</span></div><button id="enter">Start tour</button></div>
   <button class="arrow ghost" id="next" aria-label="Next building">&#8250;</button>
   <button class="ghost" id="listBtn">List</button>
 </nav>
@@ -324,8 +343,14 @@ body:not(.draft) .draftonly{display:none!important}
   <div class="panel">
     <div class="listhead"><h2 id="workTitle">My work</h2><button class="ghost" id="closeWork">Back to the city</button></div>
     <p class="wlead" id="workLead"></p>
-    <div class="contact wcontact" id="contactWork"></div>
-    <ol class="cases" id="workItems"></ol>
+    <div class="contact wcontact" id="contactWork"><!--contact:start--><a href="https://github.com/bnbidipta">GitHub</a><a href="https://www.linkedin.com/in/bidipta-nandan/">LinkedIn</a><a href="mailto:bnbidipta@gmail.com">Email</a><!--contact:end--></div>
+    <ol class="cases" id="workItems"><!--work:start-->
+<li style="--i:0;--c:#d99a3c"><h3>Nestora</h3><p>Planning a house means turning a loose brief into rooms that fit together and pass building codes, and mistakes usually surface late, when they are costly to fix.</p><div class="row"><a class="btn" href="/work/nestora/">Full write-up</a></div></li>
+<li style="--i:1;--c:#3f8f7c"><h3>Ledger</h3><p>A family’s money in India spans spending, loans (including education loans still in moratorium), budgets, goals and net worth, counted on an April-to-March year.</p><div class="row"><a class="btn" href="/work/ledger/">Full write-up</a></div></li>
+<li style="--i:2;--c:#b0679a"><h3>OneRead</h3><p>A news reader that sums up each story in three bullets</p><div class="row"><a class="btn" href="/work/oneread/">Full write-up</a></div></li>
+<li style="--i:3;--c:#c4643a"><h3>Overtone</h3><p>Synced Spotify lyrics in a tiny Windows overlay</p><div class="row"><a class="btn" href="/work/overtone/">Full write-up</a></div></li>
+<li style="--i:4;--c:#5f8fd0"><h3>MyOutfits</h3><p>A wardrobe app that suggests outfits by colour and season</p><div class="row"><a class="btn" href="/work/myoutfits/">Full write-up</a></div></li>
+<!--work:end--></ol>
     <p class="note wnote" id="workNote"></p>
   </div>
 </div>
@@ -379,11 +404,13 @@ const progress = (p, msg) => { $('bar').style.setProperty('--p', p + '%'); if (m
 letters($('title'), 'Bidipta Nandan');
 let ABOUT = { draft: true }, CASES = {}, SECTIONS = [];
 const filled = (v) => v !== null && v !== undefined && v !== '';
+const liveLabel = (u) => (u.startsWith('https://github.com/') ? 'View on GitHub' : 'Try it live');
 function linkOk(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
 function contactHTML() {
   const out = [];
   const one = (label, href, todo) => { if (href) out.push(`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`); else if (ABOUT.draft) out.push(`<span class="todo" title="${esc(todo)}">${label} (to add)</span>`); };
   one('CV', linkOk(ABOUT.cv) ? ABOUT.cv : '', 'Add a link to your CV');
+  one('GitHub', linkOk(ABOUT.github) ? ABOUT.github : '', 'Add your GitHub link');
   one('LinkedIn', linkOk(ABOUT.linkedin) ? ABOUT.linkedin : '', 'Add your LinkedIn link');
   const em = typeof ABOUT.email === 'string' && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(ABOUT.email) ? 'mailto:' + ABOUT.email : '';
   if (em) out.push(`<a href="${esc(em)}">Email</a>`); else if (ABOUT.draft) out.push('<span class="todo">Email (to add)</span>');
@@ -405,9 +432,9 @@ function renderWork() {
     const cs = caseOf(p), left = toFill(cs);
     const meta = [['AI used', cs.ai], ['Result', cs.metric], ['My role', cs.role]].filter(([, v]) => filled(v) || ABOUT.draft)
       .map(([l, v]) => `<span><b>${l}:</b> ${filled(v) ? esc(v) : '<i>to add</i>'}</span>`).join('');
-    const live = p.live && linkOk(p.live) ? `<a class="btn ghostish" href="${esc(p.live)}" target="_blank" rel="noopener noreferrer">Try it live</a>` : '';
+    const live = p.live && linkOk(p.live) ? `<a class="btn ghostish" href="${esc(p.live)}" target="_blank" rel="noopener noreferrer">${liveLabel(p.live)}</a>` : '';
     return `<li style="--i:${k};--c:${esc(p.col)}"><h3>${esc(p.name)}</h3><p>${esc(filled(cs.problem) ? cs.problem : p.line)}</p><div class="meta">${meta}</div>
-      <div class="row"><button data-i="${i}">Read the case study</button>${live}</div>${ABOUT.draft && left ? `<p class="left">${left} parts still to write</p>` : ''}</li>`;
+      <div class="row"><button data-i="${i}">Read the case study</button><a class="btn ghostish" href="/work/${p.id}/">Full write-up</a>${live}</div>${ABOUT.draft && left ? `<p class="left">${left} parts still to write</p>` : ''}</li>`;
   }).join('');
   $('workNote').textContent = ABOUT.draft ? 'Draft preview. Parts marked "to add" are waiting for your words, and only show while this is a draft.' : '';
 }
@@ -536,7 +563,7 @@ function showPage(i) {
     $('pFacts').hidden = false;
   } else $('pFacts').hidden = true;
   const live = $('pLive');
-  if (p.live && /^https:\/\//.test(p.live)) { live.href = p.live; live.hidden = false; } else { live.removeAttribute('href'); live.hidden = true; }
+  if (p.live && /^https:\/\//.test(p.live)) { live.href = p.live; live.textContent = liveLabel(p.live); live.hidden = false; } else { live.removeAttribute('href'); live.hidden = true; }
   $('pNote').textContent = !ABOUT.draft ? '' : cs ? 'Draft case study. Only what your code and docs show is written; the rest waits for your words.'
     : p.placeholder && p.vercel.length ? 'Placeholder text. Send me a line or two about this project.' : '';
   // restart the entrance animations
@@ -598,6 +625,7 @@ function fromHash() {
   else if (i < 0 && pageOpen !== null) hidePage();
 }
 addEventListener('hashchange', fromHash);
+$('keys').addEventListener('click', (e) => { if (e.detail) document.activeElement.blur(); }); // so Space still jumps after a mouse click
 
 function flat(msg) {
   document.body.classList.add('flat'); document.body.classList.remove('intro');
@@ -605,7 +633,8 @@ function flat(msg) {
   renderList();
   renderLoves(); $('list').hidden = false; $('closeList').hidden = true;
   if (msg) $('listTitle').textContent = msg;
-  if (PROJECTS.length) { renderWork(); workOpen = true; $('work').hidden = false; }
+  if (PROJECTS.length) { renderWork(); workOpen = true; $('list').before($('work')); $('work').hidden = false; }
+  if (location.hash && location.hash !== '#work') fromHash();
 }
 
 // words painted on the plaza where you start
@@ -1141,10 +1170,10 @@ async function start() {
   const walking = () => document.body.classList.add('walking');
   addEventListener('keydown', (e) => {
     if (intro) { skipIntro(); return; }
-    if (pageOpen !== null || spotOpen >= 0 || typing(e) || !$('list').hidden) return;
+    if (pageOpen !== null || spotOpen >= 0 || workOpen || typing(e) || !$('list').hidden) return;
     const k = e.key.toLowerCase();
     if (k === 'f') { e.preventDefault(); if (!e.repeat) { fHeld = true; startSwing(); } return; }
-    if (k === ' ') { e.preventDefault(); if (!e.repeat) jump(); return; }
+    if (k === ' ') { if (e.target.closest?.('button,a,summary')) return; e.preventDefault(); if (!e.repeat) jump(); return; }
     if (/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|shift)$/.test(k)) {
       keys.add(k); if (k !== 'shift') { walking(); path = null; } if (k.startsWith('arrow')) e.preventDefault();
     } else if ((k === 'e' || (k === 'enter' && (e.target === document.body || e.target === el))) && (near >= 0 || nearP >= 0)) {

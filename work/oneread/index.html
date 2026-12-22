@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OneRead: A news reader that sums up each story in three bullets · Bidipta Nandan</title>
+<meta name="description" content="OneRead pulls your RSS feeds every 15 minutes and gives each story a three-bullet summary from a small, fast model.">
+<link rel="canonical" href="https://bnbidipta.runs-on.dev/work/oneread/">
+<meta property="og:title" content="OneRead: A news reader that sums up each story in three bullets · Bidipta Nandan">
+<meta property="og:description" content="OneRead pulls your RSS feeds every 15 minutes and gives each story a three-bullet summary from a small, fast model.">
+<meta property="og:url" content="https://bnbidipta.runs-on.dev/work/oneread/">
+<meta property="og:image" content="https://bnbidipta.runs-on.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>body{margin:0;background:#081230;color:#f6eed4;font:17px/1.65 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+a{color:#f2c230}h1{font-size:40px;line-height:1.1;margin:16px 0 8px;color:#fff3c4}h2{font-size:22px;margin:32px 0 8px;color:#fff3c4}
+p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12px}nav{display:flex;flex-wrap:wrap;gap:8px 16px}</style>
+</head>
+<body>
+<main>
+<nav><a href="/">Bidipta Nandan, AI product manager</a><a href="/#work">All work</a></nav>
+<h1>OneRead</h1>
+<p>OneRead pulls your RSS feeds every 15 minutes and gives each story a three-bullet summary from a small, fast model.</p>
+<dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>Llama 3.1 8B on Groq writes three-bullet summaries</dd><dt>Status</dt><dd>Live</dd></dl>
+<h2>Why AI, and what I left out</h2>
+<p>Summaries are the one AI job: exactly three bullets of under 18 words each, with an instruction to add no new facts. Fetching feeds is a scheduled job with no AI in it.</p>
+<h2>What I built</h2>
+<p>A Vite web app on Supabase. A server function polls your RSS feeds every 15 minutes, and a small, fast model summarises each story.</p>
+<h2>Trade-offs I made</h2>
+<p>A small model keeps summaries quick and cheap. Each reader brings their own Groq key, saved in the browser, so there is no server bill for AI, but any script on the page could read that key. Moving it to the server is the fix before wider use.</p>
+<nav><a href="https://oneread-mauve.vercel.app" rel="noopener">Try it live</a><a href="/#oneread">See it in the city</a></nav>
+</main>
+</body>
+</html>

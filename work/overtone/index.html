@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overtone: Synced Spotify lyrics in a tiny Windows overlay · Bidipta Nandan</title>
+<meta name="description" content="Overtone floats synced lyrics for whatever is playing on Spotify in a glassy window, with English translation and Roman-letter Hindi. The whole app is under 2 MB.">
+<link rel="canonical" href="https://bnbidipta.runs-on.dev/work/overtone/">
+<meta property="og:title" content="Overtone: Synced Spotify lyrics in a tiny Windows overlay · Bidipta Nandan">
+<meta property="og:description" content="Overtone floats synced lyrics for whatever is playing on Spotify in a glassy window, with English translation and Roman-letter Hindi. The whole app is under 2 MB.">
+<meta property="og:url" content="https://bnbidipta.runs-on.dev/work/overtone/">
+<meta property="og:image" content="https://bnbidipta.runs-on.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>body{margin:0;background:#081230;color:#f6eed4;font:17px/1.65 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+a{color:#f2c230}h1{font-size:40px;line-height:1.1;margin:16px 0 8px;color:#fff3c4}h2{font-size:22px;margin:32px 0 8px;color:#fff3c4}
+p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12px}nav{display:flex;flex-wrap:wrap;gap:8px 16px}</style>
+</head>
+<body>
+<main>
+<nav><a href="/">Bidipta Nandan, AI product manager</a><a href="/#work">All work</a></nav>
+<h1>Overtone</h1>
+<p>Overtone floats synced lyrics for whatever is playing on Spotify in a glassy window, with English translation and Roman-letter Hindi. The whole app is under 2 MB.</p>
+<dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>No model; machine translation for lyrics</dd><dt>Status</dt><dd>Released on GitHub, MIT licence</dd></dl>
+<h2>Why AI, and what I left out</h2>
+<p>There is no model in Overtone, on purpose. The only AI-adjacent step is machine translation of lyrics to English, plus Roman-letter transliteration for Hindi songs.</p>
+<h2>What I built</h2>
+<p>A borderless overlay that scrolls lyrics line by line, with word-by-word highlighting where timing exists. It tries four lyric sources in your chosen order, falls back to manual search or a pasted lyrics file, and lets you nudge the sync and save an offset per song.</p>
+<h2>Trade-offs I made</h2>
+<p>Neutralinojs with small C# helpers instead of Electron keeps the app under 2 MB, where Electron apps weigh 150 to 300 MB. The cost is Windows only.</p>
+<nav><a href="https://github.com/bnbidipta/spotify-lyrics-overlay" rel="noopener">View on GitHub</a><a href="/#overtone">See it in the city</a></nav>
+</main>
+</body>
+</html>
