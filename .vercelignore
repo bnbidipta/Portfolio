@@ -1,5 +1,4 @@
 build.mjs
-build.test.mjs
-camera.test.mjs
+*.test.mjs
+docs
 hero.html
-music.test.mjs

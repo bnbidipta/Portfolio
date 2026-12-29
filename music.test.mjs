@@ -70,3 +70,27 @@ test('turning sound off rests the audio engine', () => {
   m.visible(true);
   assert.equal(log.ctx.state, 'suspended', 'coming back to the tab does not wake it');
 });
+
+test('paper, lift and crash make nothing until sound is on', () => {
+  const log = fake(), m = createMusic(log.make);
+  m.rustle(); m.hum(true); m.crash(); m.hum(false);
+  assert.equal(log.made, 0);
+});
+
+test('one lift hum at a time, and it stops when told or when sound goes off', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const log = fake(), m = createMusic(log.make); m.toggle();
+  const before = log.voices.length;
+  m.hum(true); m.hum(true);
+  const hum = log.voices.slice(before); assert.equal(hum.length, 1);
+  m.hum(false); assert.notEqual(hum[0].stopped, null);
+  m.hum(true); const again = log.voices.at(-1);
+  m.toggle(); assert.notEqual(again.stopped, null);
+});
+
+test('paper and crash are heard when sound is on', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const log = fake(), m = createMusic(log.make); m.toggle();
+  for (const f of ['rustle', 'crash']) { const n = log.voices.length; m[f](); assert.ok(log.voices.length > n, f); }
+  m.toggle();
+});

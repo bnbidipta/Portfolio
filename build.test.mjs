@@ -5,7 +5,7 @@ import { render, load, esc } from './build.mjs';
 
 const data = await load();
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const html = read('./index.html');
+const html = read('./index.html'), app = read('./app.js');
 const out = render(data, html);
 const real = data.PROJECTS.filter((p) => !p.placeholder);
 const SITE = 'https://bnbidipta.runs-on.dev';
@@ -33,7 +33,7 @@ test('the sitemap lists the home page and every project page', () => {
 
 test('case study text is escaped', () => {
   const hostile = { ...data, CASES: structuredClone(data.CASES) };
-  hostile.CASES[real[0].id].problem = '<b>&"';
+  hostile.CASES[real[0].id].brief = '<b>&"';
   const page = render(hostile, html)[`work/${real[0].id}/index.html`];
   assert.ok(page.includes('&lt;b&gt;&amp;&quot;'));
   assert.ok(!page.includes('<b>&"'));
@@ -69,8 +69,8 @@ test('first screen: controls are collapsed, the card counts real projects', () =
 
 test('GitHub links say so, and GitHub is a contact', () => {
   assert.ok(out['work/overtone/index.html'].includes('>View on GitHub</a>'));
-  assert.ok(html.includes("one('GitHub', linkOk(ABOUT.github)"));
-  assert.equal(html.match(/liveLabel\(p\.live\)/g)?.length, 2);
+  assert.ok(app.includes("one('GitHub', linkOk(ABOUT.github)"));
+  assert.equal(app.match(/liveLabel\(p\.live\)/g)?.length, 3);
 });
 
 test('the CV link is set only when the file exists', async () => {
@@ -83,6 +83,44 @@ test('contact links are in the served HTML', () => {
     assert.ok(out['index.html'].includes(`href="${href}"`), href);
 });
 
+test('every case study gives the brief, the role, one decision and what happened', () => {
+  for (const p of real) for (const k of ['brief', 'part', 'decision', 'outcome']) assert.ok(data.CASES[p.id][k], `${p.id} ${k}`);
+  assert.deepEqual(data.SECTIONS.slice(0, 4).map(([k]) => k), ['brief', 'part', 'decision', 'outcome']);
+});
+
 test('AI projects lead', () => {
   assert.deepEqual(real.map((p) => p.id), ['nestora', 'ledger', 'oneread', 'overtone', 'myoutfits']);
+});
+
+test('every lift card is short, and the headline number keeps its source', async () => {
+  const { FLOORS, PROJECTS } = await load();
+  for (const [id, floors] of Object.entries(FLOORS)) {
+    assert.ok(PROJECTS.some((p) => p.id === id), id);
+    for (const f of floors) {
+      assert.ok(f.text.trim().split(/\s+/).length <= 18, f.title);
+      if (f.text.includes('97.6%')) assert.match(f.text, /500 synthetic briefs/);
+    }
+  }
+});
+
+test('every project tower has a lift, and every floor a drawing', async () => {
+  const { ART } = await import('./art.js');
+  for (const p of real) { assert.ok(data.FLOORS[p.id]?.length >= 5, p.id); for (const f of data.FLOORS[p.id]) assert.equal(typeof ART[f.art], 'function', `${p.id} ${f.art}`); }
+});
+
+test('the site loads only its own files, and says so in its headers', () => {
+  const h = JSON.parse(read('./vercel.json')).headers[0].headers, csp = h.find((x) => x.key === 'Content-Security-Policy').value;
+  assert.match(csp, /script-src 'self';/); assert.match(csp, /frame-ancestors 'none'/); assert.ok(!/https?:/.test(csp));
+  for (const [, src] of html.matchAll(/<(?:script|img)[^>]* src="([^"]+)"/g)) assert.ok(src.startsWith('/'), src);
+  for (const [, href] of html.matchAll(/<link rel="(?:stylesheet|preload|modulepreload)" href="([^"]+)"/g)) assert.ok(readFileSync(new URL('.' + href, import.meta.url)).length, href);
+  assert.ok(!/<script(?![^>]*(?: src=|ld\+json))/.test(html), 'an inline script would be blocked');
+});
+
+test('contact links are icons with names', () => {
+  for (const n of ['GitHub', 'LinkedIn', 'Email']) assert.match(out['index.html'], new RegExp(`aria-label="${n}" title="${n}"><svg`));
+});
+
+test('the opening line, its proof and the ending are in the page', () => {
+  assert.ok(html.includes(`id="proof">${data.ABOUT.proof}<`)); assert.ok(html.includes('What should we build here?'));
+  assert.ok(!/id="(bar|ask)"/.test(html), 'no progress bar, no question before the opening');
 });

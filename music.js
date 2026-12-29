@@ -29,6 +29,16 @@ export function createMusic(makeContext) {
       bar++; next += BAR;
     }
   }
+  // a burst of filtered noise: paper, rubble, a bump
+  function burst(at, len, freq, peak, type = 'lowpass') {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; s.loop = true; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(peak, at); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    s.connect(f).connect(g).connect(out); s.start(at); s.stop(at + len);
+    live.add(s); s.onended = () => live.delete(s);
+  }
+  let hum = null;
+  function stopHum() { if (hum) { hum.stop(ctx.currentTime + 0.05); hum = null; } }
   function start() {
     if (!ctx) {
       ctx = makeContext();
@@ -44,6 +54,7 @@ export function createMusic(makeContext) {
   }
   function stop() {
     clearInterval(timer); timer = null;
+    stopHum();
     for (const o of live) o.stop(ctx.currentTime);
     live.clear();
     ctx.suspend();
@@ -57,6 +68,19 @@ export function createMusic(makeContext) {
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       s.buffer = noise; f.type = 'lowpass'; f.frequency.value = 500 + Math.random() * 300; g.gain.value = 0.18;
       s.connect(f).connect(g).connect(out); s.start(ctx.currentTime); s.stop(ctx.currentTime + 0.1);
+    },
+    rustle() { if (on) for (let i = 0; i < 7; i++) burst(ctx.currentTime + i * 0.17, 0.12, 2600 + (i % 3) * 900, 0.12, 'highpass'); },
+    hum(go) {
+      if (!on || !go) { if (ctx) stopHum(); return; }
+      if (hum) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = 82; g.gain.value = 0.05;
+      o.connect(g).connect(out); o.start(ctx.currentTime); live.add(o); hum = o; o.onended = () => live.delete(o);
+    },
+    crash() {
+      if (!on) return;
+      burst(ctx.currentTime, 0.7, 260, 0.9); burst(ctx.currentTime + 0.05, 0.35, 1400, 0.25);
+      tone(98, ctx.currentTime, 0.5, 0.18, 'triangle');
     },
     chime() {
       if (!on) return;

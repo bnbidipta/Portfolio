@@ -43,7 +43,7 @@ export function makeHero(world) {
     shirt: '#fbfaf7', fold: '#c3c7ce', denim: '#a5c1e0', seam: '#7393b8', metal: '#7d848f',
     jeans: '#587fae', jeansSeam: '#40618a', shoe: '#f2f3f5', shoePanel: '#b4b9c1', sole: '#8f959e', watch: '#1b1b22', face: '#8fd3ff', ink: '#2a3a63',
   };
-  const CU = world.crispU || { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: { value: new THREE.Vector3() } };
+  const CU = { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: world.light?.uCam || { value: new THREE.Vector3() } };
   const mats = new Map();
   const paint = (color, gloss = GLOSS, glow = 0) => {
     const k = color + gloss + glow;
@@ -103,7 +103,6 @@ export function makeHero(world) {
 
   const root = new THREE.Group();
   const body = group(root);
-  if (world.crisp) world.crisp.push(body);
 
   // legs: straight jeans over sneakers
   const foot = 0.046, hipY = THIGH + SHIN + foot;
@@ -377,8 +376,20 @@ export function makeHero(world) {
       to(arms[1].sh, 'x', 0.3, e); to(arms[0].sh, 'x', -0.9, e); to(arms[0].sh, 'z', -0.7, e); to(arms[0].el, 'x', -0.2, e);
     }
   }
+  // extra poses on top of whatever animate() did
+  function pose(name, k, time) {
+    if (name === 'ride') { to(arms[0].sh, 'x', -0.55, k); to(arms[0].sh, 'z', -0.75, k); to(arms[0].el, 'x', -0.25, k); } // a hand on the rail
+    else if (name === 'fall') { // both arms up, legs paddling
+      for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; to(arms[i].sh, 'x', -0.2, k); to(arms[i].sh, 'z', s * (2.7 + Math.sin(time * 24 + i) * 0.2), k); to(legs[i].hip, 'x', Math.sin(time * 26 + i * 3) * 0.5 - 0.3, k); to(legs[i].knee, 'x', 0.8, k); }
+      body.position.y += 0.22 * k;
+    } else if (name === 'dizzy') { // swaying, arms half out, head going round
+      body.rotation.z = Math.sin(time * 5.5) * 0.2 * k; head.rotation.z = Math.sin(time * 5.5 + 1) * 0.3 * k; head.rotation.x += Math.cos(time * 5.5) * 0.16 * k;
+      for (let i = 0; i < 2; i++) to(arms[i].sh, 'z', (i ? 1 : -1) * 0.9, k);
+    }
+    if (name !== 'dizzy' || k <= 0) { body.rotation.z = 0; head.rotation.z = 0; }
+  }
   return {
-    root, animate,
+    root, animate, pose,
     hand: (out) => arms[0].tip.getWorldPosition(out),
     wave: () => { wave = 1.4; },
     look: (at) => { aim = at; }, // { yaw, pitch } to follow something, null to look around freely
