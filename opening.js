@@ -1,14 +1,14 @@
 // The opening: a paper map unfolds, the city rises from it in pencil, colour spreads from the plaza.
 import { PARK, GARDEN_Z } from './falls.js';
 
-export const LENGTH = 6;
+export const LENGTH = 6, OPEN = 1.45; // the whole of it, and when the map lies flat
 const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const smooth = (k) => k * k * (3 - 2 * k);
 
 // where everything is, t seconds in (all 0 to 1)
 export function openingAt(t) {
   return {
-    unfold: span(t, 0.1, 1.45), map: 1 - smooth(span(t, 1.5, 2.3)), rise: smooth(span(t, 1.5, 3.2)),
+    unfold: span(t, 0.1, OPEN), map: 1 - smooth(span(t, 1.5, 2.3)), rise: smooth(span(t, 1.5, 3.2)),
     fill: smooth(span(t, 3.2, 5.4)), paint: span(t, 5.2, 6), camera: span(t, 1.2, 6), done: t >= LENGTH,
   };
 }
@@ -94,10 +94,12 @@ export function makeMap(world) {
   if (tex) tex.anisotropy = 8;
   const tex2 = front ? new THREE.CanvasTexture(front) : null;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { tMap: { value: tex }, tCover: { value: tex2 }, uA: { value: 1 }, uK: { value: 0 } }, side: THREE.DoubleSide, transparent: true,
+    uniforms: { tMap: { value: tex }, tCover: { value: tex2 }, uA: { value: 1 }, uK: { value: 0 }, uDrawn: { value: 1 } }, side: THREE.DoubleSide, transparent: true,
     vertexShader: 'attribute float aShade; varying vec2 vUv; varying float vS; void main(){vUv=uv;vS=aShade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tMap; uniform sampler2D tCover; uniform float uA; uniform float uK; varying vec2 vUv; varying float vS;
+    fragmentShader: `uniform sampler2D tMap; uniform sampler2D tCover; uniform float uA; uniform float uK; uniform float uDrawn; varying vec2 vUv; varying float vS;
       void main(){ vec3 c=gl_FrontFacing?texture2D(tMap,vUv).rgb:texture2D(tCover,vec2(fract(vUv.x*2.),vUv.y<.25||(vUv.y>.5&&vUv.y<.75)?1.-fract(vUv.y*4.):fract(vUv.y*4.))).rgb;
+      if(gl_FrontFacing&&uDrawn<1.){ // drawn by hand, from the plaza outward
+       float r=length(vec2((vUv.x-.5)*104.,(vUv.y-.048)*208.))/200.+.012*sin(vUv.y*310.+4.*sin(vUv.x*90.)); c=mix(vec3(.953,.918,.839),c,smoothstep(0.,.05,uDrawn*1.15-r)); }
       if(uK<.12&&vUv.x>.5&&vUv.y<.25) c=mix(texture2D(tCover,1.-vec2(fract(vUv.x*2.),fract(vUv.y*4.))).rgb*1.16,c,smoothstep(.04,.12,uK)); // folded shut, the top sheet is the cover
       float cx=abs(vUv.x-.5)*104., cz=abs(fract(vUv.y*4.+.5)-.5)*52.; if(vUv.y<.02||vUv.y>.98) cz=9.;
       c*=1.-.13*exp(-min(cx,cz)*1.6); gl_FragColor=vec4(c*(1.-vS),uA); }`,
@@ -105,14 +107,14 @@ export function makeMap(world) {
   const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, 0.6, CZ); mesh.frustumCulled = false; mesh.renderOrder = 5;
   return {
     mesh,
-    set(k, alpha) {
+    set(k, alpha, drawn = 1) {
       panels.forEach(([u, v, s, h], i) => {
         const [x, y, z] = foldPoint(u, v, k, s);
         pos.set([x * W, y * W + (1 - k) * (s * 2 + h) * 0.2, z * D], i * 3);
         shade[i] = (s % 2 ? 0.12 : 0.02) * (1 - k) + (h ? 0.08 * (1 - k) : 0);
       });
       geo.attributes.position.needsUpdate = geo.attributes.aShade.needsUpdate = true;
-      mat.uniforms.uA.value = alpha; mat.uniforms.uK.value = k; mesh.visible = alpha > 0;
+      mat.uniforms.uA.value = alpha; mat.uniforms.uK.value = k; mat.uniforms.uDrawn.value = drawn; mesh.visible = alpha > 0;
     },
     dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); if (tex) tex.dispose(); if (tex2) tex2.dispose(); },
   };

@@ -139,7 +139,7 @@ void main(){
  vWP=wp.xyz;
  vN=normalize(mat3(m)*normal);
 #ifdef USE_INSTANCING_COLOR
- vCol=instanceColor;
+ vCol=uColor*instanceColor;
 #else
  vCol=uColor;
 #endif
@@ -734,7 +734,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     const x = side * (74 + R() * 70), z = -150 + R() * 300;
     fill.push([x, z, 3 + R() * 5, 2 + R() * 9, 3 + R() * 5, palette[Math.floor(R() * palette.length)]]);
   }
-  const fm = new THREE.InstancedMesh(box, buildMat('#334466', false), fill.length);
+  const fm = new THREE.InstancedMesh(box, buildMat('#ffffff', false), fill.length);
   const fo = new THREE.InstancedMesh(box, lineMat(0.13), fill.length);
   const mtx = new THREE.Matrix4(), c = new THREE.Color();
   fill.forEach((b, i) => {
@@ -744,7 +744,8 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   });
   scene.add(fm, fo); cast(fm);
 
-  // project buildings
+  // project buildings: single blocks too are drawn as instances, so they share the filler buildings' shader (it is slow to build)
+  const block = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, 1); m.setMatrixAt(0, mtx.identity()); m.setColorAt(0, c.set('#ffffff')); return m; };
   const heroes = [];
   const heroAnnex = [];
   const pickables = [];
@@ -765,7 +766,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     }[p.kind];
     let y = 0;
     for (const [w, d, f] of tiers) {
-      const m = new THREE.Mesh(box, mat); m.scale.set(w, H * f, d); m.position.y = y;
+      const m = block(box, mat); m.scale.set(w, H * f, d); m.position.y = y;
       heroSolids.push([p.bx - w / 2, p.bx + w / 2, p.bz - d / 2, p.bz + d / 2, y, y + H * f]);
       const o = new THREE.Mesh(box, out); o.scale.copy(m.scale); o.position.y = y;
       m.userData.pid = p.id; pickables.push(m); cast(m);
@@ -773,17 +774,17 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     }
     const gold = buildMat('#e0a93a', true, null, sketch);
     if (p.kind === 'spire' || p.kind === 'deco') {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(p.kind === 'spire' ? 2 : 2.6, p.kind === 'spire' ? 10 : 5, 4), gold);
+      const cone = block(new THREE.ConeGeometry(p.kind === 'spire' ? 2 : 2.6, p.kind === 'spire' ? 10 : 5, 4), gold);
       cone.rotation.y = Math.PI / 4; cone.position.y = y + (p.kind === 'spire' ? 5 : 2.5);
       cone.userData.pid = p.id; pickables.push(cone); g.add(cone);
       y += p.kind === 'spire' ? 10 : 5;
     } else if (p.kind === 'tower') {
-      const ant = new THREE.Mesh(box, gold); ant.scale.set(.4, 7, .4); ant.position.y = y; g.add(ant); y += 7;
+      const ant = block(box, gold); ant.scale.set(.4, 7, .4); ant.position.y = y; g.add(ant); y += 7;
     } else if (p.kind === 'slab') {
-      const top = new THREE.Mesh(box, gold); top.scale.set(4, 2.2, 3); top.position.y = y; g.add(top); y += 2.2;
+      const top = block(box, gold); top.scale.set(4, 2.2, 3); top.position.y = y; g.add(top); y += 2.2;
     } else if (p.kind === 'site') {
-      const mast = new THREE.Mesh(box, gold); mast.scale.set(.4, H + 12, .4); mast.position.set(2.6, 0, 2.6); g.add(mast);
-      const jib = new THREE.Mesh(box, gold); jib.scale.set(14, .4, .4); jib.position.set(-1, H + 11, 2.6); g.add(jib);
+      const mast = block(box, gold); mast.scale.set(.4, H + 12, .4); mast.position.set(2.6, 0, 2.6); g.add(mast);
+      const jib = block(box, gold); jib.scale.set(14, .4, .4); jib.position.set(-1, H + 11, 2.6); g.add(jib);
       y = H + 12;
     }
     const [bw, bd] = tiers[0];
@@ -792,7 +793,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       const az = annexZ(p) - p.bz;
       const am = buildMat(p.col, true, new THREE.Vector3(p.bx, 0, annexZ(p)), sketch);
       am.uniforms.uColor.value.lerp(new THREE.Color('#2c4675'), 0.35);
-      const a = new THREE.Mesh(box, am); a.scale.set(6.8, H * 0.36, 3.4); a.position.z = az;
+      const a = block(box, am); a.scale.set(6.8, H * 0.36, 3.4); a.position.z = az;
       const ao = new THREE.Mesh(box, out); ao.scale.copy(a.scale); ao.position.z = az;
       a.userData.pid = p.id; pickables.push(a); g.add(a, ao);
       colliders.push([p.bx - 3.4, p.bx + 3.4, p.bz + az - 1.7, p.bz + az + 1.7, H * 0.36]);
@@ -995,7 +996,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       const sx = Math.sign(pl.cx), fx = pl.cx - sx * 3.6, n = -sx, cx = pl.cx, cz = pl.cz, h = pl.h;
       const g = new THREE.Group(); g.position.set(cx, 0, cz);
       const bm = buildMat(new THREE.Color(pl.col).lerp(new THREE.Color('#2c4675'), 0.35).getStyle(), true);
-      const m = new THREE.Mesh(box, bm); m.scale.set(7.2, h, 3.4); cast(m);
+      const m = block(box, bm); m.scale.set(7.2, h, 3.4); cast(m);
       const o = new THREE.Mesh(box, lineMat(0.16)); o.scale.copy(m.scale);
       g.add(m, o); scene.add(g);
       colliders.push([cx - 3.6, cx + 3.6, cz - 1.7, cz + 1.7, h]);
@@ -1359,7 +1360,15 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   // build every shader at once, off the main thread where the browser can, instead of one by one in the first frame
   async function prepare(view = scene) {
     if (!renderer.compileAsync) return;
-    renderer.setRenderTarget(usePost ? rt : null); const jobs = [renderer.compileAsync(view, camera)]; renderer.setRenderTarget(null);
+    // three at a time: all at once freezes the page for seconds, one at a time takes far longer
+    const jobs = [], busy = new Set(), done = new Set(), late = performance.now() + 25000, list = [];
+    view.traverse((o) => { if (o.material && !done.has(o.material)) { done.add(o.material); list.push(o); } });
+    for (const o of list) {
+      const n = renderer.info.programs.length;
+      renderer.setRenderTarget(usePost ? rt : null); const job = renderer.compileAsync(o, camera, view).then(() => busy.delete(job)); renderer.setRenderTarget(null);
+      jobs.push(job); if (renderer.info.programs.length === n) continue;
+      busy.add(job); if (busy.size > 2) await Promise.race([...busy, new Promise((ok) => setTimeout(ok, Math.max(0, late - performance.now())))]);
+    }
     if (usePost && view === scene) for (const m of [glowPass, blurMat]) { quad.material = m; renderer.setRenderTarget(b1); jobs.push(renderer.compileAsync(postScene, postCam)); renderer.setRenderTarget(null); }
     if (usePost && view === scene) { quad.material = postMat; jobs.push(renderer.compileAsync(postScene, postCam)); }
     await Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 25000))]);

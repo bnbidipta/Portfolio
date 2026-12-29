@@ -2,11 +2,8 @@ import { ICONS } from './icons.js';
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-// Windows and phones can ask for less motion. Then nothing moves until the visitor says so: the folded map waits
-// with a button, and the choice is remembered on this device (and can be changed under Time of day).
-const MOTION_KEY = 'painted-city-motion'; let picked = null; try { picked = localStorage.getItem(MOTION_KEY); } catch (e) {}
-const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let reduce = picked === 'off' || (lessMotion && picked !== 'on');
+// Everything moves, and the opening plays, for everyone. Movement can be switched off under Time of day, and stays off on this device.
+const MOTION_KEY = 'painted-city-movement'; let reduce = false; try { reduce = localStorage.getItem(MOTION_KEY) === 'off'; } catch (e) {}
 function setMotion(on, keep = true) { reduce = !on; document.body.classList.toggle('moving', on); document.body.classList.toggle('still', !on); $('motionBtn').textContent = on ? 'Movement: on' : 'Movement: off'; $('motionBtn').setAttribute('aria-pressed', String(on)); if (keep) try { localStorage.setItem(MOTION_KEY, on ? 'on' : 'off'); } catch (e) {} }
 setMotion(!reduce, false); $('motionBtn').addEventListener('click', () => { setMotion(reduce); W?.motion(!reduce); });
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -17,7 +14,6 @@ $('mapBtn').addEventListener('click', () => setMap(!document.body.classList.cont
 const compact = matchMedia('(max-width: 640px), (max-height: 500px)');
 const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) < 4; // others start full and step down if they can't keep up
 const letters = (el, text) => { el.innerHTML = [...text].map((ch, i) => ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`).join(''); };
-const progress = (p, msg) => { $('bar').style.setProperty('--p', p + '%'); if (msg) $('stage').textContent = msg; };
 letters($('title'), 'Bidipta Nandan');
 let ABOUT = { draft: true }, CASES = {}, SECTIONS = [], FLOORS = {};
 const filled = (v) => v !== null && v !== undefined && v !== '';
@@ -305,7 +301,7 @@ $('hourNow').addEventListener('click', () => { preview = null; showHour(); $('ho
 setInterval(() => { if (preview === null) showHour(); }, 20000);
 
 function flat(msg) {
-  document.body.classList.add('flat'); document.body.classList.remove('intro');
+  document.body.classList.add('flat'); document.body.classList.remove('intro', 'paper');
   $('loading').classList.add('done');
   renderList();
   renderLoves(); $('list').hidden = false; $('closeList').hidden = true;
@@ -547,7 +543,6 @@ function placeCanvas(pl, part) {
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 async function start() {
-  progress(12, 'Loading the 3D engine');
   { const m = await import('./projects.js'); PROJECTS = m.PROJECTS; ABOUT = m.ABOUT || ABOUT; CASES = m.CASES || {}; SECTIONS = m.SECTIONS || []; FLOORS = m.FLOORS || {}; }
   document.body.classList.toggle('draft', !!ABOUT.draft);
   applyAbout(); renderList(); setCount(); if (workOpen) renderWork();
@@ -555,7 +550,6 @@ async function start() {
   renderLoves();
   const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }, day, opening, { createRide }, { createLift }, { PARK, GARDEN_Z }] = await Promise.all([import('./world.js'), import('./character.js'), import('./vendor/three-0.160.0.module.min.js'), import('./camera.js'), import('./hero.js'), import('./daylight.js'), import('./opening.js'), import('./ride.js'), import('./lift.js'), import('./falls.js')]);
   clockText = day.clockText; showHour();
-  progress(55, 'Sharpening the pencils');
   await new Promise((r) => setTimeout(r, 30));
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: low, powerPreference: 'high-performance' }); }
@@ -568,7 +562,6 @@ async function start() {
   const { camera, heroes } = world;
   const el = renderer.domElement;
   camera.fov = innerWidth < 640 ? 68 : 58; camera.updateProjectionMatrix(); world.setSize(innerWidth, innerHeight);
-  progress(80, 'Folding the map');
   heroes.forEach((h) => { h.sketch.value = seen.has(h.p.id) ? 0 : 1; }); // a drawing until you've been inside
 
   // you, and the people out for a walk
@@ -923,7 +916,7 @@ async function start() {
   let moved = 0;
   const walking = () => { document.body.classList.add('walking'); $('workBtn').textContent = 'My work'; };
   addEventListener('keydown', (e) => {
-    if (intro) { if (!intro.wait) skipIntro(); else if (e.key === 'Escape') $('askSkip').click(); return; }
+    if (intro) { skipIntro(); return; }
     if (ride || pageOpen !== null || spotOpen >= 0 || workOpen || typing(e) || !$('list').hidden) return;
     const k = e.key.toLowerCase();
     if (k === 'f') { e.preventDefault(); if (!e.repeat) { fHeld = true; startSwing(); } return; }
@@ -950,7 +943,7 @@ async function start() {
   const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   const pointers = new Map(); let pinch = 0;
   el.addEventListener('pointerdown', (e) => {
-    if (intro) { if (intro.wait) playIntro(); else skipIntro(); return; }
+    if (intro) { skipIntro(); return; }
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); down = null; return; }
@@ -1112,17 +1105,30 @@ async function start() {
   }
 
   // the opening: the map unfolds, the city rises, colour arrives, and the camera comes down to you
-  const asking = reduce && picked === null, paperMap = (!reduce || asking) && !location.hash && !workOpen ? opening.makeMap(world) : null;
+  const paperMap = !reduce && !location.hash && !workOpen ? opening.makeMap(world) : null;
   if (paperMap) { world.scene.add(paperMap.mesh); paperMap.set(0, 1); world.setBare(1); world.setRise(0); world.setPaint(0); }
-  let intro = null;
-  const playIntro = () => { if (!intro?.wait) return; setMotion(true); world.setTime(true); intro.wait = false; $('ask').hidden = true; $('skip').hidden = touch; music?.rustle(); el.focus({ preventScroll: true }); };
-  $('askPlay').addEventListener('click', playIntro); $('askSkip').addEventListener('click', () => { setMotion(false); skipIntro(); });
+  const at = (...q) => new THREE.Vector3(...q), up = Math.max(1, 0.62 / camera.aspect); // a phone starts higher, to see the whole sheet
+  let intro = paperMap && { t: 0, near: 1, drawn: 0, ready: false, skip: false, via: [at(0, 232 * up, 40), at(62, 105, 205), at(4, 14, 104)], from: at(0, 0, -2), look: at(-4, 14, 20) };
+  // one step of the opening. The city is drawn on the open map while the graphics chip gets it ready; only then does it rise
+  function playIntro(raw) {
+    raw = Math.min(raw, 0.2);
+    intro.drawn = Math.min(1, intro.drawn + (intro.ready ? raw * 2.5 : (0.96 - intro.drawn) * raw / 3.2));
+    intro.t = Math.min(intro.t + raw, intro.drawn < 1 ? opening.OPEN : 99); intro.near = Math.max(0, 1 - intro.t / 0.9);
+    const o = opening.openingAt(intro.t), k = o.camera, e = k * k * (3 - 2 * k), f = 1 - e;
+    paperMap.set(o.unfold, o.map, intro.drawn); world.setRise(o.rise); world.setBare(1 - o.fill); world.setPaint(o.paint); document.body.classList.toggle('paper', o.fill < 0.25);
+    const pop = Math.max(0, Math.min(1, (intro.t - 4.7) / 0.5)); me.root.scale.setScalar(Math.max(0.001, pop * (1 + Math.sin(pop * Math.PI) * 0.18)));
+    const [a, c, b] = intro.via;
+    v.set(f * f * a.x + 2 * e * f * c.x + e * e * b.x, f * f * a.y + 2 * e * f * c.y + e * e * b.y, f * f * a.z + 2 * e * f * c.z + e * e * b.z);
+    camera.position.lerpVectors(v, camGoal, Math.pow(k, 4));
+    tgt.lerpVectors(intro.from, intro.look, Math.min(1, e * 1.6)); tgt.lerp(webD.set(C.tx, C.ty, C.tz), Math.pow(k, 3)); { const n = intro.near * intro.near * (3 - 2 * intro.near); camera.position.lerp(tgt, 0.52 * n); } camera.lookAt(tgt); // the folded map starts close to you
+    return o.done;
+  }
   function skipIntro() {
     if (!intro) return;
-    if (intro.wait) { $('ask').hidden = true; world.setTime(!reduce); }
+    if (!intro.ready) { intro.skip = true; return; } // nothing to skip to yet
     intro = null; $('skip').hidden = true;
     world.setBare(0); world.setRise(1); world.setPaint(1); paperMap.dispose(); me.root.scale.setScalar(1);
-    document.body.classList.remove('intro');
+    document.body.classList.remove('intro', 'paper');
     setTimeout(() => me.wave(), 300);
   }
 
@@ -1336,14 +1342,7 @@ async function start() {
         camera.position.set(P.x + Math.sin(a) * 4.2, P.y + 1.7, P.z + Math.cos(a) * 4.2); camera.lookAt(P.x + (wide ? 0.9 : 0), P.y + (wide ? 0.7 : -0.1), P.z - (wide ? 0.9 : 0));
         P.h = angLerp(P.h, a, Math.min(1, dt * 3));
       } else if (intro) {
-        if (!intro.wait) { intro.t += Math.min(raw, 0.2); intro.near = Math.max(0, 1 - intro.t / 0.9); } const o = opening.openingAt(intro.t), k = o.camera, e = k * k * (3 - 2 * k), f = 1 - e;
-        paperMap.set(o.unfold, o.map); world.setRise(o.rise); world.setBare(1 - o.fill); world.setPaint(o.paint);
-        const pop = Math.max(0, Math.min(1, (intro.t - 4.7) / 0.5)); me.root.scale.setScalar(Math.max(0.001, pop * (1 + Math.sin(pop * Math.PI) * 0.18)));
-        const [a, c, b] = intro.via;
-        v.set(f * f * a.x + 2 * e * f * c.x + e * e * b.x, f * f * a.y + 2 * e * f * c.y + e * e * b.y, f * f * a.z + 2 * e * f * c.z + e * e * b.z);
-        camera.position.lerpVectors(v, camGoal, Math.pow(k, 4));
-        tgt.lerpVectors(intro.from, intro.look, Math.min(1, e * 1.6)); tgt.lerp(webD.set(C.tx, C.ty, C.tz), Math.pow(k, 3)); { const n = intro.near * intro.near * (3 - 2 * intro.near); camera.position.lerp(tgt, 0.52 * n); } camera.lookAt(tgt); // the folded map starts close to you
-        if (o.done) skipIntro();
+        if (playIntro(raw)) skipIntro();
       } else {
         camera.position.copy(camGoal); camera.lookAt(C.tx, C.ty, C.tz);
         // left alone for a while, the camera drifts up the avenue and shows the whole scene; any input brings it back
@@ -1390,28 +1389,31 @@ async function start() {
     if (first) {
       first = false;
       if (shaderFailed) { dead = true; flat('Projects'); return; }
-      progress(100);
       $('loading').classList.add('done');
-      if (paperMap) {
-        const V = (...q) => new THREE.Vector3(...q), up = Math.max(1, 0.62 / camera.aspect); // a phone starts higher, to see the whole sheet
-        intro = { t: 0, near: 1, via: [V(0, 232 * up, 40), V(62, 105, 205), V(4, 14, 104)], from: V(0, 0, -2), look: V(-4, 14, 20) };
-        music?.rustle();
-        if (workOpen || location.hash) { skipIntro(); return; }
-        if (asking) { intro.wait = true; world.setTime(false); $('ask').hidden = false; $('askPlay').focus({ preventScroll: true }); return; }
+      if (intro) {
+        intro.ready = true;
+        if (intro.skip || workOpen || location.hash) { skipIntro(); return; }
         $('skip').hidden = false;
-      } else skipIntro(), document.body.classList.remove('intro');
+      } else document.body.classList.remove('intro', 'paper');
     }
   }
   W = api;
   refreshSeen();
   fromHash();
   groundWords().then((c) => { if (c) world.paintGround(c, 0, 79.6, 11, 5.5); }).catch(() => {});
-  (async () => {
-    try { await Promise.race([Promise.all([document.fonts.load('700 80px Cinzel'), document.fonts.load('80px "Bebas Neue"'), document.fonts.load('80px "Rozha One"'), document.fonts.load('700 30px Figtree')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
-    world.addSigns(signCanvas);
-    world.addPlaceArt(placeCanvas);
-  })().catch(() => {});
-  try { await world.prepare(); } catch (e) {} // the map cover keeps moving while the city's shaders are built
+  const signFonts = Promise.race([Promise.all([document.fonts.load('700 80px Cinzel'), document.fonts.load('80px "Bebas Neue"'), document.fonts.load('80px "Rozha One"'), document.fonts.load('700 30px Figtree')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+  if (intro) { // the map needs next to nothing, so it opens at once
+    let was = performance.now(); music?.rustle();
+    const show = () => { renderer.setClearColor('#f3ead6'); renderer.render(paperMap.mesh, camera); };
+    playIntro(0); show(); $('loading').classList.add('done'); // drawn before the city joins the queue, or it would wait behind it
+    await new Promise((ok) => setTimeout(ok, 120));
+    requestAnimationFrame(function paper(now) {
+      if (dead || !intro || intro.ready || !first) return;
+      requestAnimationFrame(paper); playIntro((now - was) / 1000); was = now; show();
+    });
+  }
+  try { await world.prepare(); } catch (e) {}
+  await signFonts; world.addSigns(signCanvas); world.addPlaceArt(placeCanvas); // after the rest, so painting them doesn't stall the map
   last = performance.now(); requestAnimationFrame(frame);
   setTimeout(() => { world.prepare(lift.scene).catch(() => {}); }, 7000); // so the first ride starts without a hitch
 }
