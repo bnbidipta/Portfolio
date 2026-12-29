@@ -9,9 +9,6 @@ setMotion(!reduce, false); $('motionBtn').addEventListener('click', () => { setM
 const touch = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
 // phones: the map folds into a button at the top so the street stays in view
-function setMap(open) { document.body.classList.toggle('mapOpen', open); $('mapBtn').setAttribute('aria-expanded', String(open)); }
-$('mapBtn').addEventListener('click', () => setMap(!document.body.classList.contains('mapOpen')));
-const compact = matchMedia('(max-width: 640px), (max-height: 500px)');
 const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) < 4; // others start full and step down if they can't keep up
 const letters = (el, text) => { el.innerHTML = [...text].map((ch, i) => ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`).join(''); };
 letters($('title'), 'Bidipta Nandan');
@@ -41,7 +38,6 @@ const caseOf = (p) => CASES[p.id] || null;
 const resultOf = (p) => { const c = caseOf(p); return c ? `${c.metric || c.title}. ${c.status}.` : p.line; };
 function toFill(cs) { if (!cs) return 0; let n = SECTIONS.filter(([k]) => !filled(cs[k])).length; for (const k of ['role', 'ai', 'metric']) if (!filled(cs[k])) n++; return n; }
 function renderWork() {
-  $('workLead').textContent = [ABOUT.headline, ABOUT.proof].filter(Boolean).join(' ') + ' Each case study starts with the brief, what I did, the key decision and what happened.';
   const list = PROJECTS.map((p, i) => [p, i]).filter(([p]) => caseOf(p));
   $('workItems').innerHTML = list.map(([p, i], k) => {
     const cs = caseOf(p), left = toFill(cs);
@@ -81,23 +77,18 @@ let PROJECTS = [];
 let W = null; // the 3D world, when it runs
 let cur = -1, pageOpen = null, near = -1, busy = '';
 let PLACES = [], spotOpen = -1, nearP = -1;
+let stop = -1; // the tower the tour or the map just brought you to: its door button shows from across the street
+const door = () => (near >= 0 ? near : nearP >= 0 ? -1 : stop);
 
 // buildings visited, kept on this device
 const seen = new Set();
 try { (JSON.parse(localStorage.getItem('painted-city-seen') || '[]')).forEach((id) => { if (typeof id === 'string') seen.add(id); }); } catch (e) {}
 const shipped = (p) => p.vercel.length > 0 || !!p.ship;
 const builds = () => PROJECTS.filter(shipped);
-function setCount() {
-  const list = builds(), n = list.filter((p) => seen.has(p.id)).length, t = list.length;
-  $('count').textContent = n === t ? `All ${t} builds visited` : `${n} of ${t} builds visited`;
-  $('stars').innerHTML = list.map((p) => `<i class="${seen.has(p.id) ? 'on' : ''}">&#9733;</i>`).join('');
-  $('mapCount').textContent = `${n}/${t}\u2605`;
-}
 function markSeen(p) {
   if (!shipped(p) || seen.has(p.id)) return false;
   seen.add(p.id);
   try { localStorage.setItem('painted-city-seen', JSON.stringify([...seen])); } catch (e) {}
-  setCount();
   return builds().every((b) => seen.has(b.id));
 }
 const walkDone = () => { if (W) W.owe(); else showEnd(); }; // every tower coloured: the ending plays as soon as you're back on the street
@@ -114,17 +105,13 @@ function paintBand(p) {
     linear-gradient(#123a8a, #0b1a3f)`;
 }
 
-function renderList() {
-  $('listItems').innerHTML = PROJECTS.map((p, i) =>
-    `<li style="--i:${i}"><button data-i="${i}"><i style="background:${esc(p.col)}">${seen.has(p.id) ? '&#9733;' : ''}</i><div><b>${esc(p.name)}</b><span>${esc(p.line)}${p.deployed ? ` · last shipped ${esc(p.deployed)}` : ''}</span></div></button></li>`).join('');
-}
 function renderLoves() {
   $('loveItems').innerHTML = PLACES.map((pl, j) =>
     `<li style="--i:${PROJECTS.length + j}"><button data-j="${j}"><i style="background:${esc(pl.col)}"></i><div><b>${esc(pl.name)}</b><span>${esc(pl.line)}</span></div></button></li>`).join('');
 }
 $('loveItems').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-j]'); if (!b) return;
-  closeList(); if (W) W.visitPlace(+b.dataset.j, true); else showSpot(+b.dataset.j);
+  showSpot(+b.dataset.j);
 });
 function showSpot(j) {
   const pl = PLACES[j]; if (!pl) return;
@@ -140,16 +127,6 @@ $('sBack').addEventListener('click', hideSpot);
 $('sX').addEventListener('click', hideSpot);
 $('sNext').addEventListener('click', () => { const n = (spotOpen + 1) % PLACES.length; hideSpot(); if (W) W.visitPlace(n, true); else showSpot(n); });
 $('spot').addEventListener('click', (e) => { if (e.target.id === 'spot') hideSpot(); });
-$('listItems').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-i]'); if (!b) return;
-  closeList(); goIn(+b.dataset.i, true);
-});
-function openList() { renderList(); renderLoves(); $('list').hidden = false; $('closeList').focus(); }
-function closeList() { $('list').hidden = true; }
-$('listBtn').addEventListener('click', openList);
-$('listBtn2').addEventListener('click', () => { setMap(false); openWork(); });
-$('closeList').addEventListener('click', closeList);
-$('list').addEventListener('click', (e) => { if (e.target.id === 'list') closeList(); });
 
 // sound: off until the visitor asks, and never before a click
 const SOUND_KEY = 'painted-city-sound';
@@ -236,31 +213,15 @@ $('page').addEventListener('click', (e) => { if (e.target.id === 'page') hidePag
 
 // the placeholder is last, so the tour is everything before it
 const tourLength = () => PROJECTS.filter((p) => !p.placeholder).length;
-function setCard(anim) {
-  const card = $('card');
-  let name, line, btn;
-  if (busy === 'entering') { name = 'Opening the door'; line = PROJECTS[cur] ? PROJECTS[cur].name : ''; btn = 'Step inside'; }
-  else if (near >= 0) { const p = PROJECTS[near]; name = `At ${p.name}'s door`; line = touch ? 'Tap Step inside to go in' : 'Press E or Step inside to go in'; btn = 'Step inside'; }
-  else if (nearP >= 0 && PLACES[nearP]) { const pl = PLACES[nearP]; name = `At ${pl.name}`; line = pl.line; btn = 'Look inside'; }
-  else if (cur >= 0) { const p = PROJECTS[cur], result = CASES[p.id]?.metric; name = p.name; line = (p.placeholder ? '' : `${cur + 1} of ${tourLength()} · `) + p.line + (result ? ` · ${result}` : ''); btn = 'Step inside'; }
-  else return;
-  $('cardName').dataset.n = near < 0 && nearP < 0 && cur >= 0 && cur < tourLength() ? `${cur + 1}/${tourLength()}` : '';
-  $('next').textContent = cur >= 0 ? 'Next ›' : '›';
+function setCard() { // what the next stop is, and for screen readers, where you are
+  const n = tourLength(), last = cur === n - 1 && !endShown, to = PROJECTS[cur < 0 || cur >= n - 1 ? 0 : cur + 1];
+  $('next').setAttribute('aria-label', cur < 0 ? 'Start the tour' : last ? 'Last stop' : `Next stop: ${to.name}`);
+  const at = near >= 0 ? `At ${PROJECTS[near].name}'s door` : nearP >= 0 && PLACES[nearP] ? `At ${PLACES[nearP].name}` : cur >= 0 ? `${PROJECTS[cur].name}. ${PROJECTS[cur].line}` : '';
   $('done').hidden = true;
-  card.classList.toggle('near', near >= 0 || nearP >= 0);
-  if ($('cardName').textContent !== name) {
-    $('cardName').textContent = name; $('cardLine').textContent = line;
-    if (anim !== false && !reduce) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
-  } else $('cardLine').textContent = line;
-  $('enter').textContent = btn;
+  if ($('card').textContent !== at) $('card').textContent = at;
 }
 function goIn(i, fast) { if (W && PROJECTS[i].placeholder) W.finale(); else if (W) W.goIn(i, fast); else showPage(i); }
-$('enter').addEventListener('click', () => {
-  if (near >= 0) goIn(near);
-  else if (nearP >= 0) showSpot(nearP);
-  else if (cur < 0) { cur = 0; setCard(); W && W.visit(0); }
-  else goIn(cur);
-});
+$('prompt').addEventListener('click', () => { if (door() >= 0) goIn(door()); else if (nearP >= 0) showSpot(nearP); });
 let endShown = false; // once per loop of the tour
 function step(by) {
   if (W && W.atDoor()) return; // let the door scene finish
@@ -269,7 +230,6 @@ function step(by) {
   cur = cur < 0 || cur >= n ? (by > 0 ? 0 : n - 1) : (cur + by + n) % n; if (cur === 0) endShown = false; setCard(); W && W.visit(cur);
 }
 $('next').addEventListener('click', () => step(1));
-$('prev').addEventListener('click', () => step(-1));
 function showEnd() {
   $('doneText').textContent = builds().every((b) => seen.has(b.id)) ? 'You coloured in the whole city. One plot is still empty.' : 'That is the tour. One plot is still empty.';
   $('doneContacts').innerHTML = contactHTML(); $('idea').value = ''; ideaLink(); $('done').hidden = false; $(touch ? 'keepExploring' : 'idea').focus({ preventScroll: true });
@@ -284,7 +244,7 @@ function ideaLink() {
 $('idea').addEventListener('input', ideaLink); $('idea').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ideaSend').click(); });
 const closeDone = () => { $('done').hidden = true; W?.leave(); $('next').focus({ preventScroll: true }); };
 $('keepExploring').addEventListener('click', closeDone);
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) closeDone(); else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else if (W && W.riding()) W.down(); else if (!$('clock').hidden) setClock(false); else closeList(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) closeDone(); else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else if (W && W.riding()) W.down(); else if (!$('clock').hidden) setClock(false); else $('keys').open = false; } });
 
 function fromHash() {
   const id = location.hash.slice(1);
@@ -294,7 +254,7 @@ function fromHash() {
   else if (i < 0 && pageOpen !== null) hidePage();
 }
 addEventListener('hashchange', fromHash);
-$('keys').addEventListener('click', (e) => { if (e.detail) document.activeElement.blur(); }); // so Space still jumps after a mouse click
+$('rail').addEventListener('click', (e) => { if (e.detail && $('rail').contains(document.activeElement)) document.activeElement.blur(); }); // so Space still jumps after a mouse click
 
 // the time of day: the visitor's own clock, or an hour they want to see
 let preview = null, clockText = null;
@@ -306,7 +266,7 @@ function showHour() {
   $('hourText').textContent = t; $('hour').setAttribute('aria-valuetext', t);
   if (preview === null) $('hour').value = Math.round(h * 60);
   $('hourNote').textContent = preview === null ? 'Your time, right now' : 'Previewing'; $('hourNow').disabled = preview === null;
-  $('clockBtn').textContent = t; $('clockBtn').setAttribute('aria-label', `Time of day in the city: ${t}. Change it`);
+  $('clockBtn').setAttribute('aria-label', `Time of day: ${t}`);
 }
 $('clockBtn').addEventListener('click', () => setClock($('clock').hidden));
 $('hour').addEventListener('input', () => { preview = +$('hour').value / 60; showHour(); });
@@ -316,9 +276,7 @@ setInterval(() => { if (preview === null) showHour(); }, 20000);
 function flat(msg) {
   document.body.classList.add('flat'); document.body.classList.remove('intro', 'paper');
   $('loading').classList.add('done');
-  renderList();
-  renderLoves(); $('list').hidden = false; $('closeList').hidden = true;
-  if (msg) $('listTitle').textContent = msg;
+  renderLoves(); $('list').hidden = false;
   if (PROJECTS.length) { renderWork(); workOpen = true; $('list').before($('work')); $('work').hidden = false; }
   if (location.hash && location.hash !== '#work') fromHash();
 }
@@ -558,7 +516,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
 async function start() {
   { const m = await import('./projects.js'); PROJECTS = m.PROJECTS; ABOUT = m.ABOUT || ABOUT; CASES = m.CASES || {}; SECTIONS = m.SECTIONS || []; FLOORS = m.FLOORS || {}; }
   document.body.classList.toggle('draft', !!ABOUT.draft);
-  applyAbout(); renderList(); setCount(); if (workOpen) renderWork();
+  applyAbout(); if (workOpen) renderWork();
   try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
   renderLoves();
   const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }, day, opening, { createRide }, { createLift }, { PARK, GARDEN_Z }, { makeEnding, PLOT }] = await Promise.all([import('./world.js'), import('./character.js'), import('./vendor/three-0.160.0.module.min.js'), import('./camera.js'), import('./hero.js'), import('./daylight.js'), import('./opening.js'), import('./ride.js'), import('./lift.js'), import('./falls.js'), import('./ending.js')]);
@@ -910,7 +868,7 @@ async function start() {
     atDoor: () => !!seq, riding, down: goDown, skip: () => skipIntro(), motion: (on) => world.setTime(on),
     refreshSeen,
     // tour stop: land across the avenue from the building, facing its door
-    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; me.point(1.1); setCard(); }); },
+    visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; me.point(1.1); stop = i; setCard(); }); },
     // go into a building from wherever you are
     goIn(i, fast) {
       if (busy === 'entering' || busy === 'inside' || busy === 'lift') return;
@@ -944,22 +902,21 @@ async function start() {
   const keys = new Set();
   const typing = (e) => e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
   let moved = 0;
-  const walking = () => { document.body.classList.add('walking'); $('workBtn').textContent = 'My work'; };
+  const walking = () => { document.body.classList.add('walking'); };
   addEventListener('keydown', (e) => {
     if (intro) { skipIntro(); return; }
-    if (ride || pageOpen !== null || spotOpen >= 0 || workOpen || typing(e) || !$('list').hidden) return;
+    if (ride || pageOpen !== null || spotOpen >= 0 || workOpen || typing(e)) return;
     const k = e.key.toLowerCase();
     if (k === 'f') { e.preventDefault(); if (!e.repeat) { fHeld = true; startSwing(); } return; }
     if (k === ' ') { if (e.target.closest?.('button,a,summary')) return; e.preventDefault(); if (!e.repeat) jump(); return; }
     if (/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright|shift)$/.test(k)) {
       keys.add(k); if (k !== 'shift') { walking(); path = null; } if (k.startsWith('arrow')) e.preventDefault();
-    } else if ((k === 'e' || (k === 'enter' && (e.target === document.body || e.target === el))) && (near >= 0 || nearP >= 0)) {
-      e.preventDefault(); if (near >= 0) goIn(near); else showSpot(nearP);
+    } else if ((k === 'e' || (k === 'enter' && (e.target === document.body || e.target === el))) && (door() >= 0 || nearP >= 0)) {
+      e.preventDefault(); if (door() >= 0) goIn(door()); else showSpot(nearP);
     }
   });
   addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ') jumpHeld = false; if (k === 'f') { fHeld = false; endSwing(true); } });
   addEventListener('blur', () => { keys.clear(); fHeld = false; endSwing(true); });
-  $('prompt').addEventListener('click', () => { if (touch) $('enter').click(); });
   { const jb = $('jumpBtn');
     jb.addEventListener('pointerdown', (e) => { e.preventDefault(); jb.classList.add('on'); try { jb.setPointerCapture(e.pointerId); } catch (er) {} jump(); });
     const up = () => { jb.classList.remove('on'); jumpHeld = false; }; jb.addEventListener('pointerup', up); jb.addEventListener('pointercancel', up); }
@@ -1054,12 +1011,14 @@ async function start() {
 
   // the minimap
   const map = $('map'); let mg = null; try { mg = map.getContext('2d'); } catch (e) {}
-  const MX = (x) => (x + 48) / 96 * map.width, MZ = (z) => (z + 100) / 196 * map.height;
+  const R = map.width / 2, IN = R - 9, K = IN / 34; // 34 metres around you
+  const MX = (x) => (x - P.x) * K + R, MZ = (z) => (z - P.z) * K + R;
+  const rim = (h) => { const x = MX(h.p.bx) - R, y = MZ(h.p.bz) - R, d = Math.hypot(x, y), s = d > IN - 13 ? (IN - 13) / d : 1; return [x * s + R, y * s + R]; };
   let mapT = 0;
   function drawMap(now) {
     if (!mg) return;
     const w = map.width, hh = map.height;
-    mg.clearRect(0, 0, w, hh);
+    mg.clearRect(0, 0, w, hh); mg.save(); mg.beginPath(); mg.arc(R, R, IN, 0, 7); mg.clip();
     mg.fillStyle = '#16346f'; mg.fillRect(0, 0, w, hh);
     mg.strokeStyle = 'rgba(160,200,255,.18)'; mg.lineWidth = 2;
     const off = (now / 200) % 14;
@@ -1083,36 +1042,39 @@ async function start() {
     }
     const pulse = 1 + Math.sin(now / 300) * 0.12;
     heroes.forEach((h, i) => {
-      const x = MX(h.p.bx), y = MZ(h.p.bz), s = 15 * (i === cur ? pulse : 1);
+      const [x, y] = rim(h), s = 20 * (i === cur ? pulse : 1);
       mg.fillStyle = h.p.col; mg.strokeStyle = i === cur ? '#fff3c4' : '#081230'; mg.lineWidth = 3;
       mg.beginPath(); mg.rect(x - s / 2, y - s / 2, s, s); mg.fill(); mg.stroke();
-      if (seen.has(h.p.id)) { mg.fillStyle = '#ffe07a'; mg.font = 'bold 22px Figtree, sans-serif'; mg.textAlign = 'center'; mg.fillText('★', x, y - 12); }
+      if (seen.has(h.p.id)) { mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = '#081230'; mg.font = 'bold 16px Figtree, sans-serif'; mg.fillText('★', x, y + 1); }
     });
     world.spots.forEach((sp) => {
       const x = MX(sp.fx !== undefined ? sp.cx : sp.gx), y = MZ(sp.fx !== undefined ? sp.cz : sp.gz);
       mg.fillStyle = sp.pl.col; mg.strokeStyle = '#081230'; mg.lineWidth = 2;
-      mg.beginPath(); mg.arc(x, y, 5.5, 0, 6.283); mg.fill(); mg.stroke();
+      mg.beginPath(); mg.arc(x, y, 7, 0, 6.283); mg.fill(); mg.stroke();
     });
     const px = MX(P.x), pz = MZ(P.z);
     mg.save(); mg.translate(px, pz); mg.rotate(Math.PI - P.h);
     mg.fillStyle = 'rgba(255,224,122,.25)'; mg.beginPath(); mg.arc(0, 0, 14 * pulse, 0, 6.283); mg.fill();
     mg.fillStyle = '#ffffff'; mg.strokeStyle = '#081230'; mg.lineWidth = 2.5;
     mg.beginPath(); mg.moveTo(0, -12); mg.lineTo(8, 9); mg.lineTo(0, 4); mg.lineTo(-8, 9); mg.closePath(); mg.fill(); mg.stroke();
-    mg.restore();
+    mg.restore(); mg.restore();
+    // the ring fills as you visit: one piece for each build
+    const list = builds(), n = list.length, done = list.filter((p) => seen.has(p.id)).length; mg.lineWidth = 7;
+    for (let i = 0; i < n; i++) { mg.strokeStyle = i < done ? '#f2c230' : 'rgba(8,18,48,.82)'; mg.beginPath(); mg.arc(R, R, R - 5, -Math.PI / 2 + (i + .06) / n * 6.283, -Math.PI / 2 + (i + .94) / n * 6.283); mg.stroke(); }
+    const label = `Map of the city. ${done} of ${n} builds visited. Click a tower to travel there.`; if (map.getAttribute('aria-label') !== label) map.setAttribute('aria-label', label);
   }
   map.addEventListener('click', (e) => {
     if (busy) return;
-    if (compact.matches) setTimeout(() => setMap(false), 250);
     const r = map.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width * map.width, y = (e.clientY - r.top) / r.height * map.height;
-    let best = -1, bd = 26;
-    heroes.forEach((h, i) => { const d = Math.hypot(MX(h.p.bx) - x, MZ(h.p.bz) - y); if (d < bd) { bd = d; best = i; } });
+    let best = -1, bd = 30;
+    heroes.forEach((h, i) => { const [hx, hy] = rim(h), d = Math.hypot(hx - x, hy - y); if (d < bd) { bd = d; best = i; } });
     if (best >= 0) { cur = best; setCard(); api.visit(best); return; }
-    let bp = -1, bpd = 12;
+    let bp = -1, bpd = 16;
     world.spots.forEach((sp, j) => { const d = Math.hypot(MX(sp.fx !== undefined ? sp.cx : sp.gx) - x, MZ(sp.fx !== undefined ? sp.cz : sp.gz) - y); if (d < bpd) { bpd = d; bp = j; } });
     if (bp >= 0) { api.visitPlace(bp, true); return; }
     // anywhere else on the island: fly there
-    const wx = x / map.width * 96 - 48, wz = y / map.height * 196 - 100;
+    const wx = (x - R) / K + P.x, wz = (y - R) / K + P.z;
     const [nx, nz] = nearestWalkable(wx, wz);
     walking(); travelTo(nx, nz, C.yaw + Math.PI);
   });
@@ -1381,7 +1343,7 @@ async function start() {
       } else {
         camera.position.copy(camGoal); camera.lookAt(C.tx, C.ty, C.tz);
         // left alone for a while, the camera drifts up the avenue and shows the whole scene; any input brings it back
-        const away = !reduce && !busy && !path && !swing && !climb && idle > 14 && now - touched > 14000 && pageOpen === null && !workOpen && spotOpen < 0 && document.body.classList.contains('mapOpen') === false;
+        const away = !reduce && !busy && !path && !swing && !climb && idle > 14 && now - touched > 14000 && pageOpen === null && !workOpen && spotOpen < 0;
         pull = away ? Math.min(1, pull + dt / 14) : Math.max(0, pull - dt / 0.9);
         if (pull > 0) { const k = pull * pull * (3 - 2 * pull), s = Math.cos(C.yaw) < 0 ? -1 : 1, ax = Math.round((P.x - 6.5) / 13) * 13 + 6.5;
           const lane = Math.abs(P.x - Math.round(P.x / 13) * 13) < Math.abs(P.x - ax) ? Math.round(P.x / 13) * 13 : ax;
@@ -1391,6 +1353,7 @@ async function start() {
 
     // doors you're standing at open a crack
     const n = nearDoor();
+    if (stop >= 0 && (busy || stop !== cur || Math.hypot(P.x - heroes[stop].p.bx, P.z - heroes[stop].p.bz) > 11)) stop = -1;
     if (n !== near) { if (near >= 0 && !busy) world.setDoor(near, 0, 0); near = n; setCard(); }
     const np = near >= 0 ? -1 : nearPlace();
     if (np !== nearP) { nearP = np; setCard(); }
@@ -1404,17 +1367,17 @@ async function start() {
     const w = innerWidth, hgt = innerHeight;
     const hide = pageOpen !== null || spotOpen >= 0 || busy === 'entering' || busy === 'inside' || !!ride || !!intro || !!finale;
     const pr = $('prompt');
-    if (near >= 0 && !hide && !busy) {
-      const d = heroes[near].doors.reduce((a, b) => (Math.hypot(P.x - a.x, P.z - a.z) < Math.hypot(P.x - b.x, P.z - b.z) ? a : b));
+    if (door() >= 0 && !hide && !busy) {
+      const d = heroes[door()].doors.reduce((a, b) => (Math.hypot(P.x - a.x, P.z - a.z) < Math.hypot(P.x - b.x, P.z - b.z) ? a : b));
       v.set(d.wall + d.side * 0.1, 1.62, d.z).project(camera); v.y -= 0.02;
-      $('promptText').textContent = `${touch ? 'Tap Step inside for' : 'Enter'} ${heroes[near].p.name}`;
+      $('promptText').textContent = `Enter ${heroes[door()].p.name}`;
       pr.querySelector('kbd').hidden = touch;
       pr.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * hgt}px) translate(-50%,-100%)`;
       pr.classList.add('show');
     } else if (nearP >= 0 && !hide && !busy) {
       const sp = world.spots[nearP];
       v.set(sp.fx !== undefined ? sp.fx : sp.x, 2.2, sp.fx !== undefined ? sp.cz : sp.z).project(camera);
-      $('promptText').textContent = `${touch ? 'Tap Look inside for' : 'Look inside'} ${sp.pl.name}`;
+      $('promptText').textContent = `Look inside ${sp.pl.name}`;
       pr.querySelector('kbd').hidden = touch;
       pr.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * hgt}px) translate(-50%,-100%)`;
       pr.classList.add('show');
