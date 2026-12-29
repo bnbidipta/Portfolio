@@ -13,11 +13,12 @@ export const load = () => import('data:text/javascript,' + encodeURIComponent(re
 const liveLink = (p) => p.live
   ? `<a href="${esc(p.live)}" rel="noopener">${p.live.startsWith('https://github.com/') ? 'View on GitHub' : 'Try it live'}</a>` : '';
 
-const CSS = `body{margin:0;background:#081230;color:#f6eed4;font:17px/1.65 system-ui,sans-serif}
+const CSS = `@font-face{font-family:Figtree;font-weight:400 700;font-display:swap;src:url(/fonts/figtree.woff2) format("woff2")}
+body{margin:0;background:#081230;color:#f6eed4;font:17px/1.65 Figtree,system-ui,sans-serif}h1,h2{font-weight:700;letter-spacing:-.02em}
 main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
 a{color:#f2c230}h1{font-size:40px;line-height:1.1;margin:16px 0 8px;color:#fff3c4}h2{font-size:22px;margin:32px 0 8px;color:#fff3c4}
 p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12px}nav{display:flex;flex-wrap:wrap;gap:8px 16px}
-footer{display:flex;gap:8px;margin-top:32px;padding-top:16px;border-top:1px solid #33406e}footer a{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #8a7330;border-radius:50%;color:#f6eed4}.lead{font-size:21px;color:#f6eed4}`;
+footer{display:flex;gap:8px;margin-top:32px;padding-top:16px;border-top:1px solid #33406e}footer a{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #8a7330;border-radius:6px;color:#f6eed4}.lead{font-size:21px;color:#f6eed4}`;
 
 const contactLinks = ({ github, linkedin, email, cv }) => [['CV', cv], ['GitHub', github], ['LinkedIn', linkedin], ['Email', email && 'mailto:' + email]]
   .filter(([, href]) => href).map(([l, href]) => `<a href="${esc(href)}" aria-label="${l}" title="${l}">${ICONS[l]}</a>`).join('');

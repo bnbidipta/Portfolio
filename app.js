@@ -290,7 +290,7 @@ function fromHash() {
   const id = location.hash.slice(1);
   if (id === 'work') { if (!workOpen) openWork(); return; }
   const i = PROJECTS.findIndex((p) => p.id === id);
-  if (i >= 0 && pageOpen !== i) { if (W) W.jump(i); showPage(i); }
+  if (i >= 0 && pageOpen !== i) { closeWork(); if (W) W.jump(i); showPage(i); }
   else if (i < 0 && pageOpen !== null) hidePage();
 }
 addEventListener('hashchange', fromHash);
