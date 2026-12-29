@@ -22,12 +22,18 @@ p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12
 <h1>Overtone</h1>
 <p>Overtone floats synced lyrics for whatever is playing on Spotify in a glassy window, with English translation and Roman-letter Hindi. The whole app is under 2 MB.</p>
 <dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>No model; machine translation for lyrics</dd><dt>Status</dt><dd>Released on GitHub, MIT licence</dd></dl>
-<h2>Why AI, and what I left out</h2>
+<h2>The brief</h2>
+<p>Overtone had to show the words of whatever is playing on Spotify without taking over the screen, including English translations and Roman-letter Hindi.</p>
+<h2>What I did</h2>
+<p>I did this alone: product, design and build.</p>
+<h2>The key decision</h2>
+<p>I built it on Neutralinojs with small C# helpers instead of Electron. A tiny overlay should be a tiny download: this one is under 2 MB, where Electron apps weigh 150 to 300 MB. The cost is that it runs on Windows only.</p>
+<h2>What happened</h2>
+<p>It is released on GitHub under the MIT licence, so anyone can download it, read the code or change it.</p>
+<h2>Where AI helps, and where it doesn’t</h2>
 <p>There is no model in Overtone, on purpose. The only AI-adjacent step is machine translation of lyrics to English, plus Roman-letter transliteration for Hindi songs.</p>
-<h2>What I built</h2>
+<h2>How it fits together</h2>
 <p>A borderless overlay that scrolls lyrics line by line, with word-by-word highlighting where timing exists. It tries four lyric sources in your chosen order, falls back to manual search or a pasted lyrics file, and lets you nudge the sync and save an offset per song.</p>
-<h2>Trade-offs I made</h2>
-<p>Neutralinojs with small C# helpers instead of Electron keeps the app under 2 MB, where Electron apps weigh 150 to 300 MB. The cost is Windows only.</p>
 <nav><a href="https://github.com/bnbidipta/spotify-lyrics-overlay" rel="noopener">View on GitHub</a><a href="/#overtone">See it in the city</a></nav>
 </main>
 </body>

@@ -360,7 +360,7 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
   <h1 id="title" aria-label="Bidipta Nandan">Bidipta Nandan</h1>
   <p id="headline">I find the work AI can take off people's plates, ship it, and measure whether it helped.</p>
   <div class="cta" id="cta"><button id="workBtn">See my work, no walking</button><span class="contact" id="contactTop"></span></div>
-  <p class="proto">Or take a walk: every glowing tower is a case study you can step inside.<span class="draftonly"> Prototype: case studies are drafts with sections still to fill.</span></p>
+  <p class="proto">Or take a walk: every pencil-drawn tower is a case study you can step inside and colour in.<span class="draftonly"> Prototype: case studies are drafts with sections still to fill.</span></p>
 </header>
 <div id="topBtns"><button id="listBtn2" aria-label="My work, as a plain list">Work</button><button class="ghost" id="mapBtn" aria-controls="mapBox" aria-expanded="false">Map <small id="mapCount"></small></button></div>
 <aside id="mapBox" aria-label="City map">
@@ -417,11 +417,11 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
     <p class="wlead" id="workLead"></p>
     <div class="contact wcontact" id="contactWork"><!--contact:start--><a href="https://github.com/bnbidipta">GitHub</a><a href="https://www.linkedin.com/in/bidipta-nandan/">LinkedIn</a><a href="mailto:bnbidipta@gmail.com">Email</a><!--contact:end--></div>
     <ol class="cases" id="workItems"><!--work:start-->
-<li style="--i:0;--c:#d99a3c"><h3>Nestora</h3><p>Planning a house means turning a loose brief into rooms that fit together and pass building codes, and mistakes usually surface late, when they are costly to fix.</p><div class="row"><a class="btn" href="/work/nestora/">Full write-up</a></div></li>
-<li style="--i:1;--c:#3f8f7c"><h3>Ledger</h3><p>A family’s money in India spans spending, loans (including education loans still in moratorium), budgets, goals and net worth, counted on an April-to-March year.</p><div class="row"><a class="btn" href="/work/ledger/">Full write-up</a></div></li>
-<li style="--i:2;--c:#b0679a"><h3>OneRead</h3><p>A news reader that sums up each story in three bullets</p><div class="row"><a class="btn" href="/work/oneread/">Full write-up</a></div></li>
-<li style="--i:3;--c:#c4643a"><h3>Overtone</h3><p>Synced Spotify lyrics in a tiny Windows overlay</p><div class="row"><a class="btn" href="/work/overtone/">Full write-up</a></div></li>
-<li style="--i:4;--c:#5f8fd0"><h3>MyOutfits</h3><p>A wardrobe app that suggests outfits by colour and season</p><div class="row"><a class="btn" href="/work/myoutfits/">Full write-up</a></div></li>
+<li style="--i:0;--c:#d99a3c"><h3>Nestora</h3><p>A family in Mumbai needed their loose house brief turned into rooms that fit together and pass building codes, so mistakes show up before they are costly to fix. They are building two storeys on a 30 by 40 ft plot, or fitting out a 1,500 sq ft 3BHK flat.</p><div class="row"><a class="btn" href="/work/nestora/">Full write-up</a></div></li>
+<li style="--i:1;--c:#3f8f7c"><h3>Ledger</h3><p>My family needed spending, loans, budgets, goals and net worth in one place, in rupees and on an April-to-March year. That includes education loans still in moratorium.</p><div class="row"><a class="btn" href="/work/ledger/">Full write-up</a></div></li>
+<li style="--i:2;--c:#b0679a"><h3>OneRead</h3><p>OneRead had to make a full set of news feeds quick to get through, while keeping each summary true to its story.</p><div class="row"><a class="btn" href="/work/oneread/">Full write-up</a></div></li>
+<li style="--i:3;--c:#c4643a"><h3>Overtone</h3><p>Overtone had to show the words of whatever is playing on Spotify without taking over the screen, including English translations and Roman-letter Hindi.</p><div class="row"><a class="btn" href="/work/overtone/">Full write-up</a></div></li>
+<li style="--i:4;--c:#5f8fd0"><h3>MyOutfits</h3><p>MyOutfits had to suggest outfits from the clothes you already own, by colour and season, and keep your closet on your phone.</p><div class="row"><a class="btn" href="/work/myoutfits/">Full write-up</a></div></li>
 <!--work:end--></ol>
     <p class="note wnote" id="workNote"></p>
   </div>
@@ -505,7 +505,7 @@ function renderWork() {
     const meta = [['AI used', cs.ai], ['Result', cs.metric], ['My role', cs.role]].filter(([, v]) => filled(v) || ABOUT.draft)
       .map(([l, v]) => `<span><b>${l}:</b> ${filled(v) ? esc(v) : '<i>to add</i>'}</span>`).join('');
     const live = p.live && linkOk(p.live) ? `<a class="btn ghostish" href="${esc(p.live)}" target="_blank" rel="noopener noreferrer">${liveLabel(p.live)}</a>` : '';
-    return `<li style="--i:${k};--c:${esc(p.col)}"><h3>${esc(p.name)}</h3><p>${esc(filled(cs.problem) ? cs.problem : p.line)}</p><div class="meta">${meta}</div>
+    return `<li style="--i:${k};--c:${esc(p.col)}"><h3>${esc(p.name)}</h3><p>${esc(filled(cs.brief) ? cs.brief : p.line)}</p><div class="meta">${meta}</div>
       <div class="row"><button data-i="${i}">Read the case study</button><a class="btn ghostish" href="/work/${p.id}/">Full write-up</a>${live}</div>${ABOUT.draft && left ? `<p class="left">${left} parts still to write</p>` : ''}</li>`;
   }).join('');
   $('workNote').textContent = ABOUT.draft ? 'Draft preview. Parts marked "to add" are waiting for your words, and only show while this is a draft.' : '';
@@ -1260,7 +1260,7 @@ async function start() {
     rideI = i; ride = createRide(FLOORS[p.id].length); paused = pressed = false; shownFloor = -2; busy = 'lift';
     P.vx = P.vz = P.vy = 0; me.root.visible = true; lift.open(FLOORS[p.id]);
     $('lName').textContent = p.name; $('lLinks').hidden = true; $('lCard').style.opacity = 0;
-    $('lPause').hidden = $('lTop').hidden = false; holdRide();
+    $('lPause').hidden = $('lTop').hidden = $('lDown').hidden = false; holdRide();
     document.body.classList.add('lift'); $('lift').hidden = false; $('fade').style.opacity = 0; $('lPause').focus({ preventScroll: true });
   }
   function reachRoof() {
@@ -1280,8 +1280,8 @@ async function start() {
   }
   function goDown() {
     if (!ride || ride.state.phase === 'fall' || ride.state.phase === 'bump') return;
-    if (ride.state.phase === 'roof') { lift.open(FLOORS[PROJECTS[rideI].id]); $('lDown').focus({ preventScroll: true }); }
-    paused = pressed = false; ride.drop(); holdRide(); $('lCard').style.opacity = 0; $('lLinks').hidden = true; $('lFloor').textContent = 'Going down!'; music?.hum(false);
+    if (ride.state.phase === 'roof') { lift.open(FLOORS[PROJECTS[rideI].id]); }
+    paused = pressed = false; ride.drop(); holdRide(); $('lDown').hidden = true; $('lCard').style.opacity = 0; $('lLinks').hidden = true; $('lFloor').textContent = 'Going down!'; music?.hum(false);
   }
   $('lPause').addEventListener('click', () => { paused = !paused; holdRide(); });
   $('lTop').addEventListener('click', () => { if (ride) { paused = pressed = false; ride.top(); holdRide(); } });
@@ -1575,7 +1575,7 @@ async function start() {
 
   const v = new THREE.Vector3(), camGoal = new THREE.Vector3();
   const angLerp = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
-  let shown = 0, lit = -1; let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
+  let shown = 0, lit = -1, pull = 0, touched = performance.now(); for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(n, () => { touched = performance.now(); }, { passive: true }); let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
   function frame(now) {
     if (dead) return;
     requestAnimationFrame(frame);
@@ -1588,10 +1588,10 @@ async function start() {
     // a tower you've been inside takes its colour, from the door up
     if (pageOpen === null && !ride) for (const h of heroes) if (h.sketch.value > 0 && seen.has(h.p.id)) h.sketch.value = reduce ? 0 : Math.max(0, h.sketch.value - dt / 1.6);
     if (ride && ride.state.phase !== 'roof' && liftFrame(dt)) return;
-    // if this device can't keep up, drop the heavy paint passes once
+    // if this device can't keep up, draw at a lower resolution first, and only then drop the heavy paint passes
     if (!first && !intro && !travel && document.visibilityState === 'visible' && postOn) {
       perf.t += raw; perf.n++;
-      if (perf.t > 3) { if (perf.t / perf.n > 1 / 28 && world.setPost) { world.setPost(false); postOn = false; } perf.t = 0; perf.n = 0; }
+      if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { const p = renderer.getPixelRatio(); if (p > 0.56) { renderer.setPixelRatio(Math.max(0.55, p * 0.74)); renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); } else { world.setPost(false); postOn = false; renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1)); renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); } } perf.t = 0; perf.n = 0; }
     }
 
     // where you want to go this frame
@@ -1784,7 +1784,15 @@ async function start() {
         camera.position.lerpVectors(v, camGoal, Math.pow(k, 4));
         tgt.lerpVectors(intro.from, intro.look, Math.min(1, e * 1.6)); tgt.lerp(webD.set(C.tx, C.ty, C.tz), Math.pow(k, 3)); camera.lookAt(tgt);
         if (o.done) skipIntro();
-      } else { camera.position.copy(camGoal); camera.lookAt(C.tx, C.ty, C.tz); }
+      } else {
+        camera.position.copy(camGoal); camera.lookAt(C.tx, C.ty, C.tz);
+        // left alone for a while, the camera drifts up the avenue and shows the whole scene; any input brings it back
+        const away = !reduce && !busy && !path && !swing && !climb && idle > 14 && now - touched > 14000 && pageOpen === null && !workOpen && spotOpen < 0 && document.body.classList.contains('mapOpen') === false;
+        pull = away ? Math.min(1, pull + dt / 14) : Math.max(0, pull - dt / 0.9);
+        if (pull > 0) { const k = pull * pull * (3 - 2 * pull), s = Math.cos(C.yaw) < 0 ? -1 : 1, ax = Math.round((P.x - 6.5) / 13) * 13 + 6.5;
+          const lane = Math.abs(P.x - Math.round(P.x / 13) * 13) < Math.abs(P.x - ax) ? Math.round(P.x / 13) * 13 : ax;
+          camera.position.lerp(v.set(lane, P.y + 34 * Math.pow(k, 0.8), P.z + s * (5 + 33 * k)), Math.min(1, k * 3)); camera.lookAt(C.tx + (lane - C.tx) * k, C.ty + 3 * k, C.tz - s * 16 * k); }
+      }
     }
 
     // doors you're standing at open a crack

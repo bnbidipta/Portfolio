@@ -22,9 +22,17 @@ p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12
 <h1>OneRead</h1>
 <p>OneRead pulls your RSS feeds every 15 minutes and gives each story a three-bullet summary from a small, fast model.</p>
 <dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>Llama 3.1 8B on Groq writes three-bullet summaries</dd><dt>Status</dt><dd>Live</dd></dl>
-<h2>Why AI, and what I left out</h2>
+<h2>The brief</h2>
+<p>OneRead had to make a full set of news feeds quick to get through, while keeping each summary true to its story.</p>
+<h2>What I did</h2>
+<p>I did this alone: product, design and build.</p>
+<h2>The key decision</h2>
+<p>I gave AI one narrow job: exactly three bullets a story, each under 18 words, with no new facts. A job that small suits a small, fast model, which keeps it quick and cheap.</p>
+<h2>What happened</h2>
+<p>It is live, and picks up new stories every 15 minutes. Each reader’s AI key is still saved in the browser; moving it to the server comes before wider use.</p>
+<h2>Where AI helps, and where it doesn’t</h2>
 <p>Summaries are the one AI job: exactly three bullets of under 18 words each, with an instruction to add no new facts. Fetching feeds is a scheduled job with no AI in it.</p>
-<h2>What I built</h2>
+<h2>How it fits together</h2>
 <p>A Vite web app on Supabase. A server function polls your RSS feeds every 15 minutes, and a small, fast model summarises each story.</p>
 <h2>Trade-offs I made</h2>
 <p>A small model keeps summaries quick and cheap. Each reader brings their own Groq key, saved in the browser, so there is no server bill for AI, but any script on the page could read that key. Moving it to the server is the fix before wider use.</p>

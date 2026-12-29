@@ -33,7 +33,7 @@ test('the sitemap lists the home page and every project page', () => {
 
 test('case study text is escaped', () => {
   const hostile = { ...data, CASES: structuredClone(data.CASES) };
-  hostile.CASES[real[0].id].problem = '<b>&"';
+  hostile.CASES[real[0].id].brief = '<b>&"';
   const page = render(hostile, html)[`work/${real[0].id}/index.html`];
   assert.ok(page.includes('&lt;b&gt;&amp;&quot;'));
   assert.ok(!page.includes('<b>&"'));
@@ -70,7 +70,7 @@ test('first screen: controls are collapsed, the card counts real projects', () =
 test('GitHub links say so, and GitHub is a contact', () => {
   assert.ok(out['work/overtone/index.html'].includes('>View on GitHub</a>'));
   assert.ok(html.includes("one('GitHub', linkOk(ABOUT.github)"));
-  assert.equal(html.match(/liveLabel\(p\.live\)/g)?.length, 2);
+  assert.equal(html.match(/liveLabel\(p\.live\)/g)?.length, 3);
 });
 
 test('the CV link is set only when the file exists', async () => {
@@ -81,6 +81,11 @@ test('the CV link is set only when the file exists', async () => {
 test('contact links are in the served HTML', () => {
   for (const href of [data.ABOUT.github, data.ABOUT.linkedin, 'mailto:' + data.ABOUT.email])
     assert.ok(out['index.html'].includes(`href="${href}"`), href);
+});
+
+test('every case study gives the brief, the role, one decision and what happened', () => {
+  for (const p of real) for (const k of ['brief', 'part', 'decision', 'outcome']) assert.ok(data.CASES[p.id][k], `${p.id} ${k}`);
+  assert.deepEqual(data.SECTIONS.slice(0, 4).map(([k]) => k), ['brief', 'part', 'decision', 'outcome']);
 });
 
 test('AI projects lead', () => {

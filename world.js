@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 import { PROJECTS } from './projects.js';
 import { addDetails } from './details.js';
+import { addFalls, inGarden } from './falls.js';
 import { light as lightAt, hourOf } from './daylight.js';
 export { PROJECTS };
 
@@ -74,6 +75,7 @@ vec3 pencil(vec3 c, vec3 wp){
  vec2 a=vec2(wp.x+wp.z+wp.y*1.25, wp.x+wp.z-wp.y*1.6)*1.55;
  a+=.12*sin(wp.yx*1.7+wp.zz);
  vec2 l=smoothstep(.27,.46,abs(fract(a)-.5));
+ vec2 l2=smoothstep(.27,.46,abs(fract(a*2.7)-.5)); l=mix(l2*.7,l,smoothstep(5.,13.,length(wp-uCam))); // finer lines up close
  float k=mix(l.x,.33,far)*smoothstep(.22,.6,dark)*.55+mix(l.y,.33,far)*smoothstep(.62,.95,dark)*.45;
  return mix(PAPER,LEAD,clamp(k,0.,.8));
 }
@@ -99,8 +101,14 @@ float sunlit(vec3 wp, vec3 N){
  if(uShadeOn<.5) return cloud;
  vec4 q=uShadeM*vec4(wp+N*.22,1.); vec3 u=q.xyz/q.w*.5+.5;
  if(min(u.x,u.y)<.01||max(u.x,u.y)>.99||u.z>1.) return cloud;
- float s=0.; float a=hash(floor(wp.xz*7.)+floor(wp.y*7.))*6.283; vec2 d=vec2(cos(a),sin(a));
- for(int i=0;i<TAPS;i++){ float r=(.35+float(i))/float(TAPS)*2.6/1024.; 
+ float s=0.; float a=hash(floor(wp.xz*7.)+floor(wp.y*7.))*6.283; vec2 d=vec2(cos(a),sin(a)); float wide=2.6/1024.;
+#if TAPS > 4
+ // sharp where a thing touches the ground, softer the farther its shadow falls
+ float gap=0., hits=0.; for(int i=0;i<4;i++){ float z=textureLod(uShade,u.xy+d*(float(i)+.6)*.0011,0.).r; if(z<u.z-.0009){gap+=u.z-z;hits+=1.;} d=vec2(-d.y,d.x); }
+ if(hits<.5) return cloud;
+ wide=clamp(gap/hits*470.*.00042,.0007,.0050);
+#endif
+ for(int i=0;i<TAPS;i++){ float r=(.35+float(i))/float(TAPS)*wide; 
 #if __VERSION__ >= 300
   s+=step(u.z-.0009,textureLod(uShade,u.xy+d*r,0.).r);
 #endif
@@ -529,8 +537,9 @@ void main(){
  c+=weave*.012;
  float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.14);
  vec2 v=vUv-.5; c*=1.-dot(v,v)*.55;
+ vec4 gw=texture2D(tGlow,vUv); c*=mix(1.,gw.a,uGlowOn);
  gl_FragColor=vec4(mix(raw.rgb,c,uMix*clamp(raw.a,0.,1.)),1.);
- vec3 gl=texture2D(tGlow,vUv).rgb*uGlowOn*uMix; gl_FragColor.rgb=1.-(1.-clamp(gl_FragColor.rgb,0.,1.))*(1.-clamp(gl,0.,1.));
+ vec3 gl=gw.rgb*uGlowOn*uMix; gl_FragColor.rgb=1.-(1.-clamp(gl_FragColor.rgb,0.,1.))*(1.-clamp(gl,0.,1.));
 }`;
 
 // painted toon material for people, cars, lamps and water towers
@@ -972,7 +981,8 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   }), treeN);
   for (let i = 0; i < treeN; i++) {
     const s = 0.7 + R() * 0.8;
-    mtx.compose(new THREE.Vector3(-10 + R() * 20, 0, -82 + R() * 32), new THREE.Quaternion(), new THREE.Vector3(s, s * (0.9 + R() * 0.6), s));
+    let tx = -10 + R() * 20; const tz = -82 + R() * 32; if (inGarden(tx, tz)) tx = Math.sign(tx) * (9.7 + Math.abs(tx) * 0.12); else if (Math.abs(tx) < 4.5) tx = Math.sign(tx) * (4.5 + Math.abs(tx)); // a clear walk up to the water
+    mtx.compose(new THREE.Vector3(tx, 0, tz), new THREE.Quaternion(), new THREE.Vector3(s, s * (0.9 + R() * 0.6), s));
     trees.setMatrixAt(i, mtx);
   }
   scene.add(trees); cast(trees);
@@ -1123,6 +1133,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       spots.push(sp);
     }
   }
+  addFalls({ THREE, scene, paint, inkFor, R: rng(41), U, sky: skyCols, glsl: NOISE + FOG + SUN, rise: RISE, defines: oct, low, cast, leaf, colliders, glow: glowMat });
   // planters, benches, flags and the rest, kept clear of doors, lamps and shop fronts
   addDetails({ THREE, scene, paint, inkFor, R: rng(23), fill, heroes, places, colliders, inPark, low, cast, leaf,
     clear: (x, z) => !PROJECTS.some((q) => Math.abs(z - q.bz) < 4 && Math.abs(x - q.bx) < 9) && !spots.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 || (q.cz !== undefined && Math.abs(z - q.cz) < 2.6 && Math.abs(x - q.x) < 3))
@@ -1280,6 +1291,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     vertexShader: POST_VS, depthTest: false, depthWrite: false, defines: { OCT: 2 },
     fragmentShader: `uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D uShade; uniform mat4 uShadeM; uniform float uShadeOn; uniform vec2 uRes; uniform mat4 uInv; uniform float uIndoor; uniform vec3 uCam; uniform vec3 uLight; uniform vec3 uTint; uniform float uNight; varying vec2 vUv;
     float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    vec3 at(vec2 uv,float z){vec4 q=uInv*vec4(vec3(uv,z)*2.-1.,1.);return q.xyz/q.w;}
     void main(){
      vec3 g=vec3(0.);
      for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 t=texture2D(tScene,vUv+(vec2(float(i),float(j))-.5)*2./uRes); float l=dot(t.rgb,vec3(.4,.5,.1)); g+=t.rgb*smoothstep(.60,.92,l)*t.a*.25; }
@@ -1291,11 +1303,17 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       float toward=pow(max(dot(d,uLight),0.),4.);
       g+=uTint*vec3(1.,.86,.58)*(a/10.)*(1.-exp(-L*.018))*(.05+.34*toward)*(1.-uNight);
      }
-     gl_FragColor=vec4(g,1.); }`,
+     float ao=1.; // darker where things meet: how much nearby surface leans over this point
+     if(uIndoor<.5){ float z=texture2D(tDepth,vUv).r; vec3 P=at(vUv,z); float D=length(P-uCam);
+      if(z<.99999&&D<70.){ vec3 N=normalize(cross(dFdx(P),dFdy(P))); if(dot(N,uCam-P)<0.) N=-N;
+       float occ=0., a=h2(gl_FragCoord.xy+3.)*6.283, rad=clamp(.55/D,.006,.12);
+       for(int i=0;i<10;i++){ float q=(float(i)+.5)/10.; vec2 o=vec2(cos(a),sin(a))*rad*sqrt(q); a+=2.4; vec2 uv=vUv+o*vec2(uRes.y/uRes.x,1.); vec3 v=at(uv,texture2D(tDepth,uv).r)-P; float l=length(v)+1e-4; occ+=max(dot(N,v/l)-.18,0.)*smoothstep(1.3,.25,l); }
+       ao=1.-clamp(occ/10.*1.9,0.,.62)*smoothstep(70.,35.,D); } }
+     gl_FragColor=vec4(g,ao); }`,
   });
   const blurMat = new THREE.ShaderMaterial({
     uniforms: { tScene: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: POST_VS, depthTest: false, depthWrite: false,
-    fragmentShader: 'uniform sampler2D tScene; uniform vec2 uDir; varying vec2 vUv; void main(){vec3 c=vec3(0.);float w=0.;for(int i=-6;i<=6;i++){float k=exp(-float(i*i)/14.);c+=texture2D(tScene,vUv+uDir*float(i)*1.3).rgb*k;w+=k;}gl_FragColor=vec4(c/w,1.);}',
+    fragmentShader: 'uniform sampler2D tScene; uniform vec2 uDir; varying vec2 vUv; void main(){vec3 c=vec3(0.);float w=0.,a=0.,wa=0.;for(int i=-6;i<=6;i++){float f=float(i*i),k=exp(-f/14.),n=exp(-f/2.5);vec4 t=texture2D(tScene,vUv+uDir*float(i)*1.3);c+=t.rgb*k;w+=k;a+=t.a*n;wa+=n;}gl_FragColor=vec4(c/w,a/wa);}',
   });
   const canGlow = canDepth && renderer.capabilities.isWebGL2;
   function drawGlow(indoor) {
@@ -1378,7 +1396,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const mirror = low ? null : new THREE.WebGLRenderTarget(640, 360);
   const mCam = new THREE.PerspectiveCamera(), mv = new THREE.Vector3(), mt = new THREE.Vector3();
   function drawMirror() {
-    const c = camera.position, on = !!mirror && usePost && U.uBare.value <= 0 && c.y > 0.05 && (Math.abs(c.x) > 33 || c.y > 16 || c.z > 84);
+    const c = camera.position, on = !!mirror && usePost && U.uBare.value <= 0 && c.y > 0.05 && (Math.abs(c.x) > 33 || c.y > 16 || c.z > 84 || Math.hypot(c.x, c.z + 73) < 24);
     U.uMirrorOn.value = 0; if (!on) return;
     camera.updateMatrixWorld(); camera.getWorldDirection(mv);
     mCam.fov = camera.fov; mCam.aspect = camera.aspect; mCam.near = camera.near; mCam.far = camera.far; mCam.updateProjectionMatrix();

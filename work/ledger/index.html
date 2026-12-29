@@ -22,13 +22,17 @@ p{margin:0 0 12px;color:#c9d3ee}dt{color:#aab6da;font-size:14px}dd{margin:0 0 12
 <h1>Ledger</h1>
 <p>Ledger keeps a family’s spending, loans, budgets, goals and net worth in one place, in rupees and on an April-to-March year. Its Ask AI tab answers questions from the family’s own rows only.</p>
 <dl><dt>My role</dt><dd>Solo: product, design and build</dd><dt>AI used</dt><dd>gpt-oss-120b on Groq, answering only from the family’s own rows</dd><dt>Status</dt><dd>In private use by my family</dd></dl>
-<h2>The problem</h2>
-<p>A family’s money in India spans spending, loans (including education loans still in moratorium), budgets, goals and net worth, counted on an April-to-March year.</p>
-<h2>Who it is for</h2>
-<p>My own family. Sign-in is invite-only, by phone number and PIN.</p>
-<h2>Why AI, and what I left out</h2>
+<h2>The brief</h2>
+<p>My family needed spending, loans, budgets, goals and net worth in one place, in rupees and on an April-to-March year. That includes education loans still in moratorium.</p>
+<h2>What I did</h2>
+<p>I did this alone: product, design and build. The users are my own family.</p>
+<h2>The key decision</h2>
+<p>Ask AI may only use the family’s own rows, and code works out every total. In a money app, a confident wrong number is worse than no answer, so the model has to say what is missing instead of guessing.</p>
+<h2>What happened</h2>
+<p>My family uses it privately. Sign-in is invite-only, by phone number and PIN, so there is no public link to try.</p>
+<h2>Where AI helps, and where it doesn’t</h2>
 <p>Ask AI answers questions about your money. The server builds its context from your own rows only, and the model is told to use only those numbers, never to present a planned figure as an actual one, and to say what is missing instead of guessing. The totals themselves are worked out in code, not by the model.</p>
-<h2>What I built</h2>
+<h2>How it fits together</h2>
 <p>A web app on Next.js with a Hono and tRPC API, Supabase Postgres and Better Auth, with tabs for spending, loans, net worth, budgets, goals and Ask AI.</p>
 <h2>Trade-offs I made</h2>
 <p>Privacy before reach: row-level security on every table, rate limits, no search indexing, and the model key never reaches the browser. That keeps it a family tool rather than a public product.</p>

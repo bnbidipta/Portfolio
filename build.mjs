@@ -59,7 +59,7 @@ export function render(data, indexHtml) {
   const out = {};
   for (const p of real) out[`work/${p.id}/index.html`] = page(p, data);
   // Same content the script draws into #workItems, so readers without JavaScript see it too.
-  const cards = real.map((p, i) => `<li style="--i:${i};--c:${esc(p.col)}"><h3>${esc(p.name)}</h3><p>${esc(CASES[p.id].problem || p.line)}</p><div class="row"><a class="btn" href="/work/${p.id}/">Full write-up</a></div></li>`).join('\n');
+  const cards = real.map((p, i) => `<li style="--i:${i};--c:${esc(p.col)}"><h3>${esc(p.name)}</h3><p>${esc(CASES[p.id].brief || p.line)}</p><div class="row"><a class="btn" href="/work/${p.id}/">Full write-up</a></div></li>`).join('\n');
   out['index.html'] = indexHtml.replace(/\r\n/g, '\n')
     .replace(/<!--work:start-->[\s\S]*?<!--work:end-->/, () => `<!--work:start-->\n${cards}\n<!--work:end-->`);
   const { github, linkedin, email, cv } = data.ABOUT;

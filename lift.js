@@ -123,15 +123,18 @@ export function createLift(world, me) {
   add(cage, '#ffe3a0', 0, 1.68, 0, 0.18, 0.08, 0.18, { glow: 1.1, dab: 3 });
   for (const x of [-0.72, 0.72]) add(cage, '#4a4658', x, 3, -0.2, 0.05, 16, 0.08);
 
-  const puffs = Array.from({ length: 12 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), paint('#e6dcc6', { dab: 3 })); m.visible = false; scene.add(m); return m; });
+  const soft = document.createElement('canvas'); soft.width = soft.height = 64;
+  { const g = soft.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(236,224,200,.75)'); q.addColorStop(0.5, 'rgba(226,212,186,.4)'); q.addColorStop(1, 'rgba(226,212,186,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+  const dust = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(soft), transparent: true, depthWrite: false });
+  const puffs = Array.from({ length: 22 }, () => { const m = new THREE.Sprite(dust); m.visible = false; scene.add(m); return m; });
   let floors = [], home = null, shake = 0, cx = 0, view = { x: 0, y: 0.95, d: 3.6 }, t = 0;
 
   function layout(w, h) { // wide: lift, drawing, card side by side. tall: the card sits under both
     const tall = w / h < 1.05, half = Math.tan(world.camera.fov * Math.PI / 360);
-    cx = tall ? -0.62 : -1.75; cage.position.x = cx; brick.uniforms.uLampX.value = cx;
-    const d = tall ? 1.42 / (half * w / h) : Math.max(3.5, 2.75 / (half * w / h) * 1.02);
+    cx = tall ? -0.8 : -1.75; cage.position.x = cx; brick.uniforms.uLampX.value = cx;
+    const d = tall ? 1.78 / (half * w / h) : Math.max(3.5, 2.75 / (half * w / h) * 1.02);
     view = tall ? { x: 0.05, y: 0.95 - half * d * 0.30, d } : { x: 0.35, y: 0.95, d };
-    for (const f of floors) f.sheet.position.x = tall ? 0.3 : 0.25;
+    for (const f of floors) { f.sheet.position.x = tall ? 1.05 : 0.25; f.sheet.scale.setScalar(tall ? 0.66 : 1); }
   }
   return {
     scene, layout,
@@ -159,7 +162,7 @@ export function createLift(world, me) {
       cable.visible = !falling && !bump; // it has just let go
       me.root.position.set(cx + 0.06, cage.position.y, 0.08); me.root.rotation.y = 0;
       const k = Math.min(1, state.t / 0.7);
-      puffs.forEach((m, i) => { m.visible = bump; if (!bump) return; const a = i / 12 * 6.283; m.position.set(cx + Math.cos(a) * (0.4 + k * 1.1), 0.08 + k * 0.35 * (1 + (i % 3) * 0.5), 0.35 + Math.sin(a) * (0.3 + k * 0.6)); m.scale.setScalar(Math.max(0.01, (0.6 + k * 1.5) * (1 - k * k))); });
+      dust.opacity = 1 - k * k; puffs.forEach((m, i) => { m.visible = bump; if (!bump) return; const a = i / 22 * 6.283 + (i % 3) * 0.2; m.position.set(cx + Math.cos(a) * (0.4 + k * 1.1), 0.08 + k * 0.35 * (1 + (i % 3) * 0.5), 0.35 + Math.sin(a) * (0.3 + k * 0.6)); m.scale.setScalar(0.35 + k * (0.7 + (i % 4) * 0.2)); });
       world.camera.position.set(view.x + s(47), view.y + s(53) + 0.12, view.d); world.camera.lookAt(view.x, view.y, 0);
       return { x: cx };
     },
