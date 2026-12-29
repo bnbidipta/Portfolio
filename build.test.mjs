@@ -119,3 +119,8 @@ test('the site loads only its own files, and says so in its headers', () => {
 test('contact links are icons with names', () => {
   for (const n of ['GitHub', 'LinkedIn', 'Email']) assert.match(out['index.html'], new RegExp(`aria-label="${n}" title="${n}"><svg`));
 });
+
+test('the opening line, its proof and the ending are in the page', () => {
+  assert.ok(html.includes(`id="proof">${data.ABOUT.proof}<`)); assert.ok(html.includes('What should we build here?'));
+  assert.ok(!/id="(bar|ask)"/.test(html), 'no progress bar, no question before the opening');
+});

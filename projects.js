@@ -35,6 +35,7 @@ export const ABOUT = {
   name: 'Bidipta Nandan',
   role: 'AI product manager',
   headline: 'I find the work AI can take off people’s plates, ship it, and measure whether it helped.',
+  proof: 'Five products so far, designed and built solo: one in a Mumbai pilot, one my family uses, one open source.',
   cv: '',        // link to your CV (PDF)
   linkedin: 'https://www.linkedin.com/in/bidipta-nandan/',
   github: 'https://github.com/bnbidipta',

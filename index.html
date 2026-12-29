@@ -65,10 +65,10 @@ button.ghost:hover{background:linear-gradient(rgba(242,194,48,.16),rgba(242,194,
 
 /* header */
 .top{position:fixed;left:0;right:0;top:0;padding:16px clamp(16px,3vw,30px) 200px;pointer-events:none}
-.top::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 560px 330px at 90px 60px,rgba(8,18,48,.86) 35%,rgba(8,18,48,0));transition:opacity .9s}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 580px 380px at 90px 60px,rgba(8,18,48,.86) 35%,rgba(8,18,48,0));transition:opacity .9s}
 /* while the page is still paper, the name is written in ink */
 body.paper .top::before{opacity:0}.top p,.top h1,.top .kicker{transition:color .9s,text-shadow .9s,opacity .8s,transform .8s var(--ease)}
-body.paper .top p{color:#2b3048}body.paper .top h1{color:#1c2444;text-shadow:3px 3px 0 rgba(214,51,108,.28)}body.paper .top .kicker{color:#9a3a22;text-shadow:none}
+body.paper .top p{color:#2b3048}body.paper #proof{color:#9a3a22}body.paper .top h1{color:#1c2444;text-shadow:3px 3px 0 rgba(214,51,108,.28)}body.paper .top .kicker{color:#9a3a22;text-shadow:none}
 .top .kicker{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f2c230;margin:0 0 2px;text-shadow:1px 1px 0 rgba(8,18,48,.8)}
 .top h1{font-size:clamp(30px,4.4vw,48px);color:#fff3c4;text-shadow:3px 3px 0 rgba(214,51,108,.65)}
 .top h1 .ch{display:inline-block;animation:ink .7s var(--ease) both;animation-delay:calc(var(--i)*32ms + .15s)}
@@ -149,6 +149,9 @@ body.flat #soundBtn{display:none}
 .card.swap div{animation:swap .45s var(--ease)}
 @keyframes swap{from{opacity:0;transform:translateY(10px)}}
 .endcard{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:3;width:min(420px,calc(100% - 24px));text-align:center;background:var(--glass);border:1.5px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(6px)}
+@media(min-width:761px){body.lift .endcard{left:auto;right:4vw;bottom:auto;top:50%;transform:translateY(-50%)}}
+.idea{display:flex;gap:8px;margin-bottom:12px}.idea input{flex:1;min-width:0;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);background:#f6eeda;color:#2b2a33;font:20px 'Caveat Brush',cursive}.idea .btn{white-space:nowrap;display:grid;place-items:center}
+#proof{color:#fff3c4}
 .endcard h2{font-size:34px;color:#fff3c4}.endcard p{margin:6px 0 12px;color:var(--soft)}.endcard .contact{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
 #next{width:auto;min-width:48px;padding:0 14px;font-size:16px}
 .arrow{width:48px;padding:0;font-size:22px;flex:none}
@@ -171,7 +174,7 @@ body.intro #labels{opacity:0}
 #toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);background:var(--sun);color:var(--deep);font:28px/1.1 "Caveat Brush",cursive;padding:12px 22px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center;max-width:calc(100% - 32px);animation:pop .45s var(--ease)}
 
 /* loading */
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:#f3ead6;z-index:6;text-align:center;padding:24px;transition:opacity .6s,visibility .6s}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#f3ead6;z-index:6;text-align:center;padding:24px;transition:opacity .12s,visibility .12s}
 #loading.done{opacity:0;visibility:hidden}
 /* the folded map, the same size and place as the one the city opens with */
 .folded{width:min(42vh,54vw);aspect-ratio:1;display:grid;place-content:center;color:#3b3a44;background:#dfd4bb;outline:2px solid #3b3a44;outline-offset:calc(min(42vh,54vw)*-.05)}
@@ -283,6 +286,8 @@ body.touch #prompt.show{pointer-events:auto;cursor:pointer}
   .top h1{font-size:26px}
   .top p{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
   .top .proto{display:none}
+  .top p{margin-right:-156px}
+  .endcard{bottom:14px}
   .top .cta{display:none}
   .wlead,.wcontact,.wnote{padding-left:16px;padding-right:16px}
   .cases{padding:8px 10px}
@@ -375,6 +380,7 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
   <h1 id="title" aria-label="Bidipta Nandan">Bidipta Nandan</h1>
   <span class="contact" id="contactTop"></span>
   <p id="headline">I find the work AI can take off people's plates, ship it, and measure whether it helped.</p>
+  <p id="proof">Five products so far, designed and built solo: one in a Mumbai pilot, one my family uses, one open source.</p>
   <div class="cta" id="cta"><button id="workBtn">See my work, no walking</button></div>
   <p class="proto">Or take a walk: every pencil-drawn tower is a case study you can step inside and colour in.<span class="draftonly"> Prototype: case studies are drafts with sections still to fill.</span></p>
 </header>
@@ -413,8 +419,9 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
   <div id="lBar"><button id="lPause" class="ghost">Pause</button><button id="lTop" class="ghost">Skip to the top</button><button id="lDown">Down</button></div>
 </section>
 <div id="done" class="endcard" hidden role="dialog" aria-labelledby="doneTitle">
-  <h2 id="doneTitle">That is the tour</h2>
-  <p>Liked something? Let us talk.</p>
+  <h2 id="doneTitle">What should we build here?</h2>
+  <p id="doneText">That is the whole city, and one plot is still empty.</p>
+  <div class="idea"><input id="idea" maxlength="48" autocomplete="off" aria-label="Your idea, written on the sign" placeholder="Write your idea on the sign"><a class="btn" id="ideaSend">Say hello</a></div>
   <div class="contact" id="doneContacts"></div>
   <button id="keepExploring" class="ghost">Keep exploring</button>
 </div>

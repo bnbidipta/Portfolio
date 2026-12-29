@@ -34,13 +34,14 @@ function applyAbout() {
   if (ABOUT.role) $('role').textContent = ABOUT.role;
   if (ABOUT.name || ABOUT.role) document.title = [ABOUT.name, ABOUT.role && ABOUT.role + ' portfolio'].filter(Boolean).join(' · ');
   if (ABOUT.headline) $('headline').textContent = ABOUT.headline;
+  if (ABOUT.proof) $('proof').textContent = ABOUT.proof;
   $('contactTop').innerHTML = contactHTML(); $('contactWork').innerHTML = contactHTML();
 }
 const caseOf = (p) => CASES[p.id] || null;
 const resultOf = (p) => { const c = caseOf(p); return c ? `${c.metric || c.title}. ${c.status}.` : p.line; };
 function toFill(cs) { if (!cs) return 0; let n = SECTIONS.filter(([k]) => !filled(cs[k])).length; for (const k of ['role', 'ai', 'metric']) if (!filled(cs[k])) n++; return n; }
 function renderWork() {
-  $('workLead').textContent = (ABOUT.headline || '') + ' Each case study starts with the brief, what I did, the key decision and what happened.';
+  $('workLead').textContent = [ABOUT.headline, ABOUT.proof].filter(Boolean).join(' ') + ' Each case study starts with the brief, what I did, the key decision and what happened.';
   const list = PROJECTS.map((p, i) => [p, i]).filter(([p]) => caseOf(p));
   $('workItems').innerHTML = list.map(([p, i], k) => {
     const cs = caseOf(p), left = toFill(cs);
@@ -99,7 +100,7 @@ function markSeen(p) {
   setCount();
   return builds().every((b) => seen.has(b.id));
 }
-const toastAll = () => setTimeout(() => toast(`You've visited all ${builds().length} builds. Thanks for the walk!`), 600);
+const walkDone = () => { if (W) W.owe(); else showEnd(); }; // every tower coloured: the ending plays as soon as you're back on the street
 let toastT = 0;
 function toast(msg) {
   const t = $('toast'); t.hidden = true; void t.offsetWidth;
@@ -211,7 +212,7 @@ function showPage(i) {
   pg.scrollTop = 0; $('pX').focus({ preventScroll: true });
   if (anim && !reduce) anim.animate(pg.querySelectorAll('#pGlance > div, #pCase > section'), { opacity: [0, 1], translateY: [14, 0], delay: anim.stagger(60), duration: 300, ease: 'outCubic' });
   if (location.hash !== '#' + p.id) { try { history.replaceState(null, '', '#' + p.id); } catch (e) {} }
-  if (markSeen(p)) toastAll();
+  if (markSeen(p)) walkDone();
   if (W) W.refreshSeen();
 }
 function hidePage(then) {
@@ -253,7 +254,7 @@ function setCard(anim) {
   } else $('cardLine').textContent = line;
   $('enter').textContent = btn;
 }
-function goIn(i, fast) { if (W) W.goIn(i, fast); else showPage(i); }
+function goIn(i, fast) { if (W && PROJECTS[i].placeholder) W.finale(); else if (W) W.goIn(i, fast); else showPage(i); }
 $('enter').addEventListener('click', () => {
   if (near >= 0) goIn(near);
   else if (nearP >= 0) showSpot(nearP);
@@ -264,12 +265,24 @@ let endShown = false; // once per loop of the tour
 function step(by) {
   if (W && W.atDoor()) return; // let the door scene finish
   const n = tourLength();
-  if (by > 0 && cur === n - 1 && !endShown) { endShown = true; $('doneContacts').innerHTML = contactHTML(); $('done').hidden = false; $('keepExploring').focus(); return; }
+  if (by > 0 && cur === n - 1 && !endShown) { endShown = true; if (W) W.finale(); else showEnd(); return; }
   cur = cur < 0 || cur >= n ? (by > 0 ? 0 : n - 1) : (cur + by + n) % n; if (cur === 0) endShown = false; setCard(); W && W.visit(cur);
 }
 $('next').addEventListener('click', () => step(1));
 $('prev').addEventListener('click', () => step(-1));
-const closeDone = () => { $('done').hidden = true; $('next').focus({ preventScroll: true }); };
+function showEnd() {
+  $('doneText').textContent = builds().every((b) => seen.has(b.id)) ? 'You coloured in the whole city. One plot is still empty.' : 'That is the tour. One plot is still empty.';
+  $('doneContacts').innerHTML = contactHTML(); $('idea').value = ''; ideaLink(); $('done').hidden = false; $(touch ? 'keepExploring' : 'idea').focus({ preventScroll: true });
+}
+// the idea never leaves the page unless the visitor sends it, from their own email
+function ideaLink() {
+  const t = $('idea').value.trim(), hi = `Hi ${(ABOUT.name || '').split(' ')[0]},\n\n`;
+  $('ideaSend').textContent = t ? 'Send it to me' : 'Say hello';
+  $('ideaSend').href = `mailto:${ABOUT.email}?subject=${encodeURIComponent(t ? 'Let’s build: ' + t : 'Hello from your city')}&body=${encodeURIComponent(hi + (t ? 'I walked your city. On the empty plot, I think we should build: ' + t : 'I walked your city.') + '\n')}`;
+  W?.write(t);
+}
+$('idea').addEventListener('input', ideaLink); $('idea').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ideaSend').click(); });
+const closeDone = () => { $('done').hidden = true; W?.leave(); $('next').focus({ preventScroll: true }); };
 $('keepExploring').addEventListener('click', closeDone);
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) closeDone(); else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else if (W && W.riding()) W.down(); else if (!$('clock').hidden) setClock(false); else closeList(); } });
 
@@ -548,7 +561,7 @@ async function start() {
   applyAbout(); renderList(); setCount(); if (workOpen) renderWork();
   try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
   renderLoves();
-  const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }, day, opening, { createRide }, { createLift }, { PARK, GARDEN_Z }] = await Promise.all([import('./world.js'), import('./character.js'), import('./vendor/three-0.160.0.module.min.js'), import('./camera.js'), import('./hero.js'), import('./daylight.js'), import('./opening.js'), import('./ride.js'), import('./lift.js'), import('./falls.js')]);
+  const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }, day, opening, { createRide }, { createLift }, { PARK, GARDEN_Z }, { makeEnding, PLOT }] = await Promise.all([import('./world.js'), import('./character.js'), import('./vendor/three-0.160.0.module.min.js'), import('./camera.js'), import('./hero.js'), import('./daylight.js'), import('./opening.js'), import('./ride.js'), import('./lift.js'), import('./falls.js'), import('./ending.js')]);
   clockText = day.clockText; showHour();
   await new Promise((r) => setTimeout(r, 30));
   let renderer;
@@ -568,6 +581,7 @@ async function start() {
   const me = makeHero(world);
   world.scene.add(me.root);
   const lift = createLift(world, me);
+  const ending = makeEnding(world, PROJECTS.find((p) => p.placeholder), PROJECTS.filter((p) => !p.placeholder).map((p) => p.col));
   const crowd = chr.makeCrowd(world, low ? 3 : 8, rng(11));
   const P = { x: 0, z: 84, y: 0, vy: 0, h: 0, // facing the visitor
     vx: 0, vz: 0, speed: 0, run: false };
@@ -846,7 +860,7 @@ async function start() {
     ride.step(dt);
     const s = ride.state;
     if (s.phase === 'roof') { reachRoof(); return false; }
-    if (s.phase === 'done') { const i = rideI; endLift(); dizzy = 2.4; if (markSeen(PROJECTS[i])) toastAll(); refreshSeen(); exitDoor(i); return false; }
+    if (s.phase === 'done') { const i = rideI; endLift(); dizzy = 2.4; if (markSeen(PROJECTS[i])) walkDone(); refreshSeen(); exitDoor(i); return false; }
     clockT += dt;
     if (s.phase === 'up') {
       if (s.floor !== shownFloor) { shownFloor = s.floor; const f = FLOORS[PROJECTS[rideI].id][s.floor]; $('lTitle').textContent = f.title; $('lText').textContent = f.text; $('lFloor').textContent = s.floor ? `Floor ${s.floor}` : 'Ground floor'; }
@@ -876,7 +890,23 @@ async function start() {
     if (reduce) { P.x = d.x; seq = null; busy = ''; world.setDoor(i, d.side, 0); then && then(); }
   }
 
+  // the ending: up on the empty plot's roof, with the city behind
+  let finale = null, owed = -1;
+  function endFinale() { if (!finale) return; clearTimeout(finale.card); finale = null; busy = ''; ending.stop(); document.body.classList.remove('lift'); $('done').hidden = true; }
+  const cut = (then) => { const f = $('fade'); f.style.setProperty('--c', '#f3ead6'); f.style.opacity = reduce ? 0 : 1; setTimeout(() => { f.style.opacity = 0; then(); }, reduce ? 0 : 380); };
   const api = {
+    owe() { owed = 0; }, write: (t) => ending.write(t),
+    finale() {
+      if (finale || busy === 'finale') return;
+      if (busy || seq || travel) { owed = 2.3; return; } // mid-flight: as soon as you land
+      owed = -1; busy = 'finale'; keys.clear(); path = null; swing = null; climb = null; webM.visible = false; near = nearP = -1;
+      cut(() => {
+        if (busy !== 'finale') return; // a link took them somewhere else
+        document.body.classList.add('lift'); P.x = PLOT.x; P.y = PLOT.y; P.z = PLOT.z; P.h = 0; P.vx = P.vz = P.vy = 0; me.root.visible = true; me.cheer(2.2); music?.chime();
+        finale = { t: reduce ? 9 : 0, card: setTimeout(showEnd, reduce ? 0 : 3400) }; ending.start(world.light.uNight.value > 0.4, reduce, renderer.domElement.height);
+      });
+    },
+    leave() { if (!finale) return; cut(() => { if (!finale) return; endFinale(); P.x = 0; P.y = 0; P.z = 84; P.h = 0; C.yaw = 0; C.tx = P.x; C.tz = P.z; C.ty = 0.95; C.cur = C.dist; setCard(); me.wave(); }); },
     atDoor: () => !!seq, riding, down: goDown, skip: () => skipIntro(), motion: (on) => world.setTime(on),
     refreshSeen,
     // tour stop: land across the avenue from the building, facing its door
@@ -894,7 +924,7 @@ async function start() {
       } else walkPath(b.pp, () => enterDoor(i, b.d));
     },
     jump(i) {
-      endLift();
+      endLift(); endFinale();
       const d = heroes[i].doors[1];
       P.x = d.x; P.z = d.z; P.h = Math.atan2(-d.side, 0); C.yaw = d.side * Math.PI / 2; C.tx = d.x; C.tz = d.z; C.cur = C.dist; C.lift = 0;
       travel = null; path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0; me.root.visible = false; busy = 'inside'; skipIntro();
@@ -1128,7 +1158,7 @@ async function start() {
     if (!intro.ready) { intro.skip = true; return; } // nothing to skip to yet
     intro = null; $('skip').hidden = true;
     world.setBare(0); world.setRise(1); world.setPaint(1); paperMap.dispose(); me.root.scale.setScalar(1);
-    document.body.classList.remove('intro', 'paper');
+    document.body.classList.remove('intro', 'paper'); ending.open();
     setTimeout(() => me.wave(), 300);
   }
 
@@ -1147,6 +1177,7 @@ async function start() {
     // a tower you've been inside takes its colour, from the door up
     if (pageOpen === null && !ride) for (const h of heroes) if (h.sketch.value > 0 && seen.has(h.p.id)) h.sketch.value = reduce ? 0 : Math.max(0, h.sketch.value - dt / 1.6);
     if (ride && ride.state.phase !== 'roof' && liftFrame(dt)) return;
+    if (owed >= 0 && !busy && !seq && !travel && !ride && !intro && pageOpen === null && !workOpen && spotOpen < 0 && (owed += dt) > 2.4) api.finale();
     // if this device can't keep up: first no finer than the screen asks for, then without the costly light. Never below 1:1, so it stays sharp.
     if (!first && !intro && !travel && document.visibilityState === 'visible' && !settled) {
       perf.t += raw; perf.n++;
@@ -1341,6 +1372,10 @@ async function start() {
         const a = 0.72 + Math.sin(now / 5200) * 0.12, wide = innerWidth > innerHeight;
         camera.position.set(P.x + Math.sin(a) * 4.2, P.y + 1.7, P.z + Math.cos(a) * 4.2); camera.lookAt(P.x + (wide ? 0.9 : 0), P.y + (wide ? 0.7 : -0.1), P.z - (wide ? 0.9 : 0));
         P.h = angLerp(P.h, a, Math.min(1, dt * 3));
+      } else if (finale) { // close on the sign, then back until the whole city is in view
+        finale.t += dt; const k = Math.min(1, finale.t / 9), e = k * k * (3 - 2 * k), wide = innerWidth > 760 && camera.aspect > 1.2, d = wide ? 9 + 7 * e : 12 + 3 * e;
+        const aside = Math.min(1, Math.max(0, finale.t - 2.4) / 2), s = aside * aside * (3 - 2 * aside); // make room for the card
+        camera.position.set(6.2 - 2.5 * e, 20.6 + 3 * e, 65 + d); camera.lookAt(6.3 + (wide ? 0.34 * d * s : 0), 20.6 + 0.8 * e - (wide ? 0 : 0.42 * d * s), 64); ending.update(dt);
       } else if (intro) {
         if (playIntro(raw)) skipIntro();
       } else {
@@ -1367,7 +1402,7 @@ async function start() {
 
     // labels over the towers, and the prompt over a door
     const w = innerWidth, hgt = innerHeight;
-    const hide = pageOpen !== null || spotOpen >= 0 || busy === 'entering' || busy === 'inside' || !!ride || !!intro;
+    const hide = pageOpen !== null || spotOpen >= 0 || busy === 'entering' || busy === 'inside' || !!ride || !!intro || !!finale;
     const pr = $('prompt');
     if (near >= 0 && !hide && !busy) {
       const d = heroes[near].doors.reduce((a, b) => (Math.hypot(P.x - a.x, P.z - a.z) < Math.hypot(P.x - b.x, P.z - b.z) ? a : b));
@@ -1394,7 +1429,7 @@ async function start() {
         intro.ready = true;
         if (intro.skip || workOpen || location.hash) { skipIntro(); return; }
         $('skip').hidden = false;
-      } else document.body.classList.remove('intro', 'paper');
+      } else { document.body.classList.remove('intro', 'paper'); ending.open(); }
     }
   }
   W = api;
@@ -1415,7 +1450,7 @@ async function start() {
   try { await world.prepare(); } catch (e) {}
   await signFonts; world.addSigns(signCanvas); world.addPlaceArt(placeCanvas); // after the rest, so painting them doesn't stall the map
   last = performance.now(); requestAnimationFrame(frame);
-  setTimeout(() => { world.prepare(lift.scene).catch(() => {}); }, 7000); // so the first ride starts without a hitch
+  setTimeout(() => { world.prepare(lift.scene).then(() => world.prepare(ending.group)).catch(() => {}); }, 7000); // so the first ride starts without a hitch
 }
 
 start().catch(() => { flat('Projects'); });

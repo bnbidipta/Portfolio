@@ -1516,5 +1516,5 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     return { x: t[1] - 0.3, y: t[5], z: t[3] - 0.3 };
   }
   function setDoor(i, side, v) { for (const d of heroes[i].doors) if (side === 0 || d.side === side) d.target = v; }
-  return { THREE, scene, camera, heroes, plan, prepare, setTime: (on) => { moving = on; }, setHour, setBare, setRise, setPaint, light: U, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, roofSpot, paint, inkFor, glowMat, setPost, addSigns, addPlaceArt, spots, anchor };
+  return { THREE, scene, camera, heroes, plan, prepare, setTime: (on) => { moving = on; }, setHour, setBare, setRise, setPaint, light: U, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, roofSpot, paint, inkFor, glowMat, setPost, addSigns, addPlaceArt, signMesh, spots, anchor };
 }
