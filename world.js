@@ -20,7 +20,9 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 // like a dry brush, and gaps show the underpaint. dabs() gives the paint value,
 // dabEdge() the ridge of the last stroke laid (thick in the middle, thin at the rim).
 float gEdge=1.; float gTone=.5;
-float dabs(vec2 q){
+float dabsAt(vec2 q, float lod){
+ if(lod>=1.){gEdge=.85;gTone=.5;return .5;} // too far off to see a stroke
+
  float r0=floor(q.y), side=fract(q.y)<.5?-1.:1.;
  float under=noise(q*vec2(.45,.7)+7.3);
  float best=-1., bu=0., bv=0., bh=0., bc=0., bt=.5;
@@ -50,13 +52,15 @@ float dabs(vec2 q){
   edge=mix(.7,(.72+.28*smoothstep(1.,.2,bv))*(.88+.24*bristle),cov);
   gTone=mix(.5,bt,cov);
  }
-#if __VERSION__ >= 300 || defined(DERIV)
- float lod=smoothstep(.25,.9,length(fwidth(q)));
-#else
- float lod=0.;
-#endif
  gEdge=mix(edge,.85,lod); gTone=mix(gTone,.5,lod);
  return mix(shade,.5+(under-.5)*.6,lod);
+}
+float dabs(vec2 q){
+#if __VERSION__ >= 300 || defined(DERIV)
+ return dabsAt(q,smoothstep(.25,.9,length(fwidth(q))));
+#else
+ return dabsAt(q,0.);
+#endif
 }
 float dabEdge(vec2 q){return gEdge;}
 // warm or cool cast of the last stroke laid, for broken colour
@@ -247,17 +251,38 @@ uniform float uTime; uniform vec3 uSky[4]; uniform sampler2D uMirror; uniform ma
 ${NOISE}${FOG}${SUN}
 vec3 day(vec3 a, vec3 b, float k, vec3 n){return mix(mix(a,b,k)*uTint,n,uNight);} // by day a..b, by night n
 uniform float uFlat;
+vec2 fw; // how much ground one pixel covers, taken once here so everything below can really be skipped
+float LD(float a, float b){return smoothstep(.25,.9,length(vec2(fw.x*a,fw.y*b)));}
 void main(){
+ fw=fwidth(vWP.xz);
  float ev=smoothstep(.12,.55,uNight);
  vec2 p=vWP.xz;
  vec2 dq=abs(p-vec2(0.,-2.))-vec2(38.,88.);
  float sd=length(max(dq,0.))+min(max(dq.x,dq.y),0.)-6.;
  float island=1.-smoothstep(-.4,.4,sd);
+ float shore=smoothstep(66.,70.,abs(p.x));
+ // streets and blocks: roadway, curb, sidewalk
+ float ax=abs(mod(p.x+6.5,13.)-6.5);
+ float sz=abs(mod(p.y+4.,8.)-4.);
+ float aveR=1.-step(1.6,ax), stR=1.-step(1.0,sz);
+ float aveW=1.-step(2.9,ax), stW=1.-step(2.2,sz);
+ float park=step(abs(p.x),11.5)*step(-84.,p.y)*step(p.y,-48.), plaza=step(76.6,p.y);
+ // which way the brush runs here. The stroke itself is worked out once, below: it is the costly part,
+ // and one call builds many times faster than one a surface.
+ vec2 bq; float bl=0.;
+ if(sd>0.){ if(shore>.5){ bq=p*vec2(.6,2.); bl=LD(.6,2.); } else { bq=vec2(p.y*.22+uTime*.12,p.x*1.3); bl=LD(1.3,.22); } }
+ else if(plaza>.5){ vec2 pc=p-vec2(0.,96.); float pr=length(pc); bq=vec2(atan(pc.x,-pc.y)*pr*2.6,pr*5.); bl=smoothstep(.25,.9,length(fw)*4.); }
+ else if(park>.5){ vec2 pp=p*.18; float sw=fbm(pp+2.*vec2(noise(pp*.7),noise(pp*.7+4.1))); bq=rot(sw*9.)*p*vec2(1.4,3.4); bl=smoothstep(.25,.9,length(fw)*2.6); }
+ else if(aveR>.5){ bq=vec2(p.y*.7,p.x*2.6); bl=LD(2.6,.7); }
+ else if(stR>.5){ bq=vec2(p.x*.7,p.y*2.6); bl=LD(.7,2.6); }
+ else if(aveW>.5&&stW<.5){ bq=vec2(p.y*1.1,p.x*3.2); bl=LD(3.2,1.1); }
+ else { bq=p*vec2(1.1,3.); bl=LD(1.1,3.); }
+ float d=dabsAt(bq,bl);
  // river: brush strokes run with the flow; small waves tilt a mirror of the sky, the sun and the skyline
  vec2 wq=vec2(p.y*.22,p.x*1.3);
  vec3 water=vec3(0.);
- if(sd>-1.){
-  float wd=dabs(wq+vec2(uTime*.12,0.));
+ if(sd>-1.&&abs(p.x)<71.){
+  float wd=d;
   vec2 f1=p*.55+vec2(uTime*.35,uTime*.9), f2=p*1.6+vec2(-uTime*.8,uTime*1.1);
   vec2 slope=vec2(noise(f1+vec2(.6,0.))-noise(f1-vec2(.6,0.)),noise(f1+vec2(0.,.6))-noise(f1-vec2(0.,.6)))*.55+vec2(noise(f2+.4)-noise(f2-.4),noise(f2+vec2(.4,-.4))-noise(f2+vec2(-.4,.4)))*.35;
   vec2 rc=floor(p*.16), ro=fract(p*.16)-.5-(vec2(hash(rc),hash(rc+7.))-.5)*.4; // rings, as if a fish rose
@@ -266,73 +291,55 @@ void main(){
   slope*=1.-.75*smoothstep(40.,220.,length(vWP-uCam));
   vec3 V=normalize(vWP-uCam), Nw=normalize(vec3(-slope.x*.45,1.,-slope.y*.45)), Rf=reflect(V,Nw); Rf.y=abs(Rf.y);
   float fres=.10+.90*pow(1.-max(dot(-V,Nw),0.),4.);
-  vec3 body=day(vec3(.10,.38,.52),vec3(.28,.62,.70),wd,mix(vec3(.05,.12,.31),vec3(.15,.30,.58),wd))*(.85+.15*dabEdge(wq));
+  vec3 body=day(vec3(.10,.38,.52),vec3(.28,.62,.70),wd,mix(vec3(.05,.12,.31),vec3(.15,.30,.58),wd))*(.85+.15*gEdge);
   vec3 skyc=mix(uFog,mix(uSky[2],uSky[0],smoothstep(.15,.8,Rf.y)),smoothstep(0.,.22,Rf.y));
   // the skyline, upside down, near the shore and only when you look across at it
   float col=floor((p.y+slope.y*3.)*.24), bh=.18+.62*hash(vec2(col,sign(p.x)));
   float city=step(sd/34.,bh)*step(0.,-Rf.x*sign(p.x))*smoothstep(26.,4.,sd)*(1.-smoothstep(.35,.7,Rf.y));
   skyc=mix(skyc,mix(vec3(.46,.44,.48)*uTint,vec3(.05,.07,.17),uNight)+vec3(.95,.66,.22)*ev*step(.62,hash(vec2(col*3.+floor(p.y*1.3),floor(sd*1.1)))),city*.75);
-  if(uMirrorOn>.5){ vec4 mq=uMirrorM*vec4(vWP,1.); vec2 mu=mq.xy/mq.w*.5+.5+slope*vec2(.045,.09); skyc=texture2D(uMirror,clamp(mu,.002,.998)).rgb; }
+  if(uMirrorOn>.5){ vec4 mq=uMirrorM*vec4(vWP,1.); vec2 mu=mq.xy/mq.w*.5+.5+slope*vec2(.045,.09); skyc=textureLod(uMirror,clamp(mu,.002,.998),0.).rgb; }
   water=mix(body,skyc,clamp(fres*1.15+uMirrorOn*.16,0.,.92));
   float sun=pow(max(dot(Rf,uLight),0.),mix(90.,40.,ev)); water+=mix(uTint*vec3(1.,.92,.70),vec3(.95,.85,.6),uNight)*sun*1.4*smoothstep(.35,.7,noise(p*vec2(2.2,5.)+uTime*vec2(.6,1.4)));
   water+=vec3(.55,.62,.62)*(1.-uNight*.7)*ring*.35;
-  float refl=smoothstep(.78,.9,dabs(wq*vec2(.9,1.)+vec2(uTime*.05,13.)+slope*.6))*(1.-smoothstep(0.,24.,sd));
+  float refl=smoothstep(.78,.9,(noise(vec2(wq.x*1.3+uTime*.05,wq.y*2.2+slope.x*1.5))*.75+d*.35))*(1.-smoothstep(0.,24.,sd));
   water=mix(water,mix(vec3(.98,.78,.28),vec3(1.,.93,.6),wd),refl*.85*ev);
   water+=vec3(.85,.90,.88)*mix(1.,.25,uNight)*smoothstep(.9,.2,abs(sd-.7-.5*sin(uTime*.9+p.y*.35)))*.35; // foam at the quay
  }
- float shore=smoothstep(66.,70.,abs(p.x));
- // streets and blocks: roadway, curb, sidewalk
- float ax=abs(mod(p.x+6.5,13.)-6.5);
- float sz=abs(mod(p.y+4.,8.)-4.);
- float aveR=1.-step(1.6,ax), stR=1.-step(1.0,sz);
- float aveW=1.-step(2.9,ax), stW=1.-step(2.2,sz);
- float road=max(aveR,stR);
- float walk=max(aveW,stW)*(1.-road);
- vec2 rq=aveR>.5 ? vec2(p.y*.7,p.x*2.6) : vec2(p.x*.7,p.y*2.6);
- vec3 roadc=tone(day(vec3(.50,.47,.48),vec3(.68,.64,.61),dabs(rq),mix(vec3(.22,.16,.10),vec3(.50,.37,.16),dabs(rq)))*(.76+.24*dabEdge(rq)),.8);
- // painted lines: dashed centre line, crosswalk stripes
- float centre=aveR*(1.-stR)*step(ax,.07)*step(.45,fract(p.y*.35));
- centre+=stR*(1.-aveR)*step(sz,.05)*step(.45,fract(p.x*.35));
- roadc=mix(roadc,vec3(.95,.78,.30),min(centre,1.)*.85);
- float zebra=aveR*step(1.08,sz)*step(sz,2.1)*step(.5,fract(p.x*2.4));
- zebra+=stR*step(1.68,ax)*step(ax,2.8)*step(.5,fract(p.y*2.4));
- roadc=mix(roadc,vec3(.90,.86,.72)*(.85+.2*dabs(rq*1.3)),min(zebra,1.)*.8);
- // manhole covers mid-block
- float mh=length(vec2(mod(p.x,13.)-6.5,mod(p.y+4.,8.)-4.));
- roadc=mix(roadc,vec3(.16,.13,.10),stR*smoothstep(.36,.3,mh)*smoothstep(.18,.24,mh)*.8);
- // lamp pools on the sidewalks and road
- float lz=abs(mod(p.y+1.,8.)-4.);
- float pool=exp(-(pow(ax-1.85,2.)+lz*lz)/4.5);
- float cross=exp(-(ax*ax+sz*sz)/3.);
- roadc=mix(roadc,vec3(.99,.84,.40),(pool*.55+cross*.35)*ev);
- // sidewalk slabs, pale and cool, with a dark curb at the road edge
- vec2 sq=p*vec2(1.25,1.25); vec2 sf=fract(sq);
- vec2 wkq=aveW>.5 && stW<.5 ? vec2(p.y*1.1,p.x*3.2) : vec2(p.x*1.1,p.y*3.2);
- float wkd=dabs(wkq);
- vec3 walkc=day(vec3(.72,.68,.61),vec3(.90,.86,.77),mix(hash(floor(sq)),wkd,.75),mix(vec3(.30,.31,.38),vec3(.48,.47,.52),mix(hash(floor(sq)),wkd,.75)))*(.84+.16*dabEdge(wkq))*(.9+.1*smoothstep(.02,.1,min(sf.x,sf.y)));
- walkc=mix(walkc,vec3(.98,.84,.46),pool*.6*ev);
- float curb=max(aveW*step(1.6,ax)*step(ax,1.75)*(1.-stR),stW*step(1.0,sz)*step(sz,1.15)*(1.-aveR));
- walkc=mix(walkc,vec3(.62,.60,.58),curb);
- vec2 bq=p*vec2(1.1,3.);
- vec3 block=day(vec3(.60,.58,.50),vec3(.74,.70,.60),dabs(bq),mix(vec3(.09,.13,.25),vec3(.15,.21,.34),dabs(bq)));
- vec3 land=mix(block,roadc,road);
- land=mix(land,walkc,walk);
- // park with swirling grass
- float park=step(abs(p.x),11.5)*step(-84.,p.y)*step(p.y,-48.);
- vec2 pp=p*.18; float sw=fbm(pp+2.*vec2(fbm(pp*.7),fbm(pp*.7+4.1)));
- vec2 gq=rot(sw*9.)*p*vec2(1.4,3.4);
- vec3 grass=day(vec3(.30,.50,.20),vec3(.62,.76,.34),dabs(gq),mix(vec3(.10,.25,.16),vec3(.32,.52,.27),dabs(gq)))*(.85+.15*dabEdge(gq));
- grass=mix(grass,vec3(.62,.66,.30),smoothstep(.86,.98,dabs(gq*1.7+3.))*.6);
- land=mix(land,grass,park);
- float plaza=step(76.6,p.y);
- vec2 pc=p-vec2(0.,96.); float pr=length(pc), pa=atan(pc.x,-pc.y);
- vec2 cq=vec2(pa*pr*2.6,pr*5.);
- float cd=dabs(cq);
- vec3 cob=tone(day(vec3(.70,.55,.38),vec3(.94,.80,.55),cd,mix(vec3(.36,.26,.12),vec3(.80,.60,.25),cd))*(.68+.32*dabEdge(cq)),.9);
- cob=mix(cob,vec3(.95,.78,.36),exp(-pow(mod(p.x+2.75,5.5)-2.75,2.)/3.)*exp(-pow(p.y-89.,2.)/8.)*.7*ev);
- land=mix(land,cob,plaza);
- vec3 far=day(vec3(.50,.62,.46),vec3(.68,.75,.58),dabs(p*vec2(.6,2.)),mix(vec3(.06,.09,.19),vec3(.11,.15,.28),dabs(p*vec2(.6,2.))));
- land*=sunlit(vWP,vec3(0.,1.,0.));
+ vec3 land=vec3(0.);
+ if(sd<1.){
+  float lz=abs(mod(p.y+1.,8.)-4.);
+  float pool=exp(-(pow(ax-1.85,2.)+lz*lz)/4.5); // lamp light on the pavement and road
+  if(plaza>.5){
+   land=tone(day(vec3(.70,.55,.38),vec3(.94,.80,.55),d,mix(vec3(.36,.26,.12),vec3(.80,.60,.25),d))*(.68+.32*gEdge),.9);
+   land=mix(land,vec3(.95,.78,.36),exp(-pow(mod(p.x+2.75,5.5)-2.75,2.)/3.)*exp(-pow(p.y-89.,2.)/8.)*.7*ev);
+  } else if(park>.5){ // swirling grass
+   land=day(vec3(.30,.50,.20),vec3(.62,.76,.34),d,mix(vec3(.10,.25,.16),vec3(.32,.52,.27),d))*(.85+.15*gEdge);
+   land=mix(land,vec3(.62,.66,.30),smoothstep(.70,.86,noise(bq*vec2(1.2,3.)+3.))*(1.-bl)*.45);
+  } else if(max(aveR,stR)>.5){
+   land=tone(day(vec3(.50,.47,.48),vec3(.68,.64,.61),d,mix(vec3(.22,.16,.10),vec3(.50,.37,.16),d))*(.76+.24*gEdge),.8);
+   // painted lines: dashed centre line, crosswalk stripes, a manhole cover mid-block
+   float centre=aveR*(1.-stR)*step(ax,.07)*step(.45,fract(p.y*.35));
+   centre+=stR*(1.-aveR)*step(sz,.05)*step(.45,fract(p.x*.35));
+   land=mix(land,vec3(.95,.78,.30),min(centre,1.)*.85);
+   float zebra=aveR*step(1.08,sz)*step(sz,2.1)*step(.5,fract(p.x*2.4));
+   zebra+=stR*step(1.68,ax)*step(ax,2.8)*step(.5,fract(p.y*2.4));
+   land=mix(land,vec3(.90,.86,.72)*(.85+.2*d),min(zebra,1.)*.8);
+   float mh=length(vec2(mod(p.x,13.)-6.5,mod(p.y+4.,8.)-4.));
+   land=mix(land,vec3(.16,.13,.10),stR*smoothstep(.36,.3,mh)*smoothstep(.18,.24,mh)*.8);
+   land=mix(land,vec3(.99,.84,.40),(pool*.55+exp(-(ax*ax+sz*sz)/3.)*.35)*ev);
+  } else if(max(aveW,stW)>.5){ // slabs, pale and cool, with a dark curb at the road edge
+   vec2 sq=p*vec2(1.25,1.25), sf=fract(sq);
+   float h=mix(hash(floor(sq)),d,.75);
+   land=day(vec3(.72,.68,.61),vec3(.90,.86,.77),h,mix(vec3(.30,.31,.38),vec3(.48,.47,.52),h))*(.84+.16*gEdge)*(.9+.1*smoothstep(.02,.1,min(sf.x,sf.y)));
+   land=mix(land,vec3(.98,.84,.46),pool*.6*ev);
+   land=mix(land,vec3(.62,.60,.58),max(aveW*step(1.6,ax)*step(ax,1.75)*(1.-stR),stW*step(1.0,sz)*step(sz,1.15)*(1.-aveR)));
+  } else {
+   land=day(vec3(.60,.58,.50),vec3(.74,.70,.60),d,mix(vec3(.09,.13,.25),vec3(.15,.21,.34),d));
+  }
+  land*=sunlit(vWP,vec3(0.,1.,0.));
+ }
+ vec3 far=vec3(0.);
+ if(shore>0.){ far=day(vec3(.50,.62,.46),vec3(.68,.75,.58),d,mix(vec3(.06,.09,.19),vec3(.11,.15,.28),d)); }
  vec3 col=mix(water,land,island);
  col=mix(col,far,shore*(1.-island));
  if(uBare>0.){ // the ground as the map draws it: kerbs, the park, ripples
@@ -481,22 +488,22 @@ void main(){
  gl_FragColor=vec4(mix(vC,vec3(1.,.97,.86),core),clamp(a,0.,1.)*smoothstep(.12,.7,uNight)*(1.-smoothstep(0.,.3,uBare)));
 }`;
 
+const TX = `\n#if __VERSION__ >= 300\n#define TX(s,u) textureLod(s,u,0.)\n#else\n#define TX(s,u) texture2D(s,u)\n#endif\n`;
 const POST_VS = /* glsl */`varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 // Pass 1: Kuwahara filter. For each pixel, look at the four quadrants around it
 // and keep the mean colour of the calmest one. Flat areas turn into blobs of paint
 // with crisp edges between them, which is what a brush leaves.
-const KUWA_FS = /* glsl */`
-uniform sampler2D tScene; uniform vec2 uRes; uniform float uStep; varying vec2 vUv;
+const KUWA_FS = /* glsl */`${TX}uniform sampler2D tScene; uniform vec2 uRes; uniform float uStep; varying vec2 vUv;
 void main(){
  vec2 px=uStep/uRes;
  vec3 m[4]; vec3 s[4];
  for(int k=0;k<4;k++){m[k]=vec3(0.);s[k]=vec3(0.);}
  for(int j=0;j<=2;j++) for(int i=0;i<=2;i++){
   vec2 o=vec2(float(i),float(j))*px;
-  vec3 c0=texture2D(tScene,vUv+vec2(-o.x,-o.y)).rgb; m[0]+=c0; s[0]+=c0*c0;
-  vec3 c1=texture2D(tScene,vUv+vec2( o.x,-o.y)).rgb; m[1]+=c1; s[1]+=c1*c1;
-  vec3 c2=texture2D(tScene,vUv+vec2(-o.x, o.y)).rgb; m[2]+=c2; s[2]+=c2*c2;
-  vec3 c3=texture2D(tScene,vUv+vec2( o.x, o.y)).rgb; m[3]+=c3; s[3]+=c3*c3;
+  vec3 c0=TX(tScene,vUv+vec2(-o.x,-o.y)).rgb; m[0]+=c0; s[0]+=c0*c0;
+  vec3 c1=TX(tScene,vUv+vec2( o.x,-o.y)).rgb; m[1]+=c1; s[1]+=c1*c1;
+  vec3 c2=TX(tScene,vUv+vec2(-o.x, o.y)).rgb; m[2]+=c2; s[2]+=c2*c2;
+  vec3 c3=TX(tScene,vUv+vec2( o.x, o.y)).rgb; m[3]+=c3; s[3]+=c3*c3;
  }
  vec3 col=vec3(0.); float bestV=1e9;
  for(int k=0;k<4;k++){
@@ -509,12 +516,11 @@ void main(){
 
 // Pass 2: smear the paint along the shapes (across the colour gradient), streak it
 // with bristle marks running the same way, and lay a light canvas weave under it.
-const POST_FS = /* glsl */`
-uniform sampler2D tScene; uniform sampler2D tRaw; uniform sampler2D tGlow; uniform float uGlowOn; uniform float uMix; uniform vec2 uRes; uniform float uStep; uniform float uTime; varying vec2 vUv;
+const POST_FS = /* glsl */`${TX}uniform sampler2D tScene; uniform sampler2D tRaw; uniform sampler2D tGlow; uniform float uGlowOn; uniform float uMix; uniform vec2 uRes; uniform float uStep; uniform float uTime; varying vec2 vUv;
 ${NOISE}
-float lum(vec2 uv){return dot(texture2D(tScene,uv).rgb,vec3(.299,.587,.114));}
+float lum(vec2 uv){return dot(TX(tScene,uv).rgb,vec3(.299,.587,.114));}
 void main(){
- vec4 raw=texture2D(tRaw,vUv);
+ vec4 raw=TX(tRaw,vUv);
  if(uMix<=0.){gl_FragColor=vec4(raw.rgb,1.);return;}
  vec2 px=1./uRes;
  vec2 e=px*2.*uStep;
@@ -526,7 +532,7 @@ void main(){
  vec2 t=gm>.015 ? normalize(vec2(-g.y,g.x)) : swirl;
  t=normalize(mix(swirl,t,smoothstep(.015,.08,gm)));
  vec3 c=vec3(0.); float ws=0.;
- for(int i=-4;i<=4;i++){float w=1.-abs(float(i))/5.;c+=texture2D(tScene,vUv+t*px*float(i)*1.3*uStep).rgb*w;ws+=w;}
+ for(int i=-4;i<=4;i++){float w=1.-abs(float(i))/5.;c+=TX(tScene,vUv+t*px*float(i)*1.3*uStep).rgb*w;ws+=w;}
  c/=ws;
  vec2 fc=gl_FragCoord.xy/uStep;
  vec2 n=vec2(-t.y,t.x);
@@ -537,7 +543,7 @@ void main(){
  c+=weave*.012;
  float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.14);
  vec2 v=vUv-.5; c*=1.-dot(v,v)*.55;
- vec4 gw=texture2D(tGlow,vUv); c*=mix(1.,gw.a,uGlowOn);
+ vec4 gw=TX(tGlow,vUv); c*=mix(1.,gw.a,uGlowOn);
  gl_FragColor=vec4(mix(raw.rgb,c,uMix*clamp(raw.a,0.,1.)),1.);
  vec3 gl=gw.rgb*uGlowOn*uMix; gl_FragColor.rgb=1.-(1.-clamp(gl_FragColor.rgb,0.,1.))*(1.-clamp(gl,0.,1.));
 }`;
@@ -668,14 +674,15 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     uniforms: { ...F, uTime: U.uTime, uLight: U.uLight, uSky: { value: skyCols }, uStars: { value: stars }, uSize: { value: sizes }, uMoon: { value: light.clone().add(new THREE.Vector3(0.15, 0.05, 0)).normalize() } },
     vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, defines: oct,
   }));
-  sky.renderOrder = -1; sky.frustumCulled = false;
+  sky.renderOrder = 20; sky.frustumCulled = false; // last, so nothing hidden behind the city is painted
   scene.add(sky);
 
   // ground and river
+  // drawn after everything standing on it
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.ShaderMaterial({
     uniforms: { ...U, uSky: { value: skyCols } }, vertexShader: GROUND_VS, fragmentShader: GROUND_FS, defines: oct,
   }));
-  ground.rotation.x = -Math.PI / 2;
+  ground.rotation.x = -Math.PI / 2; ground.renderOrder = 19;
   scene.add(ground);
 
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
@@ -1289,31 +1296,31 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const glowPass = new THREE.ShaderMaterial({
     uniforms: { ...U, tScene: { value: rt.texture }, tDepth: { value: rt.depthTexture || null }, uRes: { value: res }, uInv: { value: invVP }, uIndoor: { value: 0 } },
     vertexShader: POST_VS, depthTest: false, depthWrite: false, defines: { OCT: 2 },
-    fragmentShader: `uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D uShade; uniform mat4 uShadeM; uniform float uShadeOn; uniform vec2 uRes; uniform mat4 uInv; uniform float uIndoor; uniform vec3 uCam; uniform vec3 uLight; uniform vec3 uTint; uniform float uNight; varying vec2 vUv;
+    fragmentShader: `${TX}uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D uShade; uniform mat4 uShadeM; uniform float uShadeOn; uniform vec2 uRes; uniform mat4 uInv; uniform float uIndoor; uniform vec3 uCam; uniform vec3 uLight; uniform vec3 uTint; uniform float uNight; varying vec2 vUv;
     float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     vec3 at(vec2 uv,float z){vec4 q=uInv*vec4(vec3(uv,z)*2.-1.,1.);return q.xyz/q.w;}
     void main(){
      vec3 g=vec3(0.);
-     for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 t=texture2D(tScene,vUv+(vec2(float(i),float(j))-.5)*2./uRes); float l=dot(t.rgb,vec3(.4,.5,.1)); g+=t.rgb*smoothstep(.60,.92,l)*t.a*.25; }
+     for(int j=0;j<2;j++) for(int i=0;i<2;i++){ vec4 t=TX(tScene,vUv+(vec2(float(i),float(j))-.5)*2./uRes); float l=dot(t.rgb,vec3(.4,.5,.1)); g+=t.rgb*smoothstep(.60,.92,l)*t.a*.25; }
      g*=mix(.10,.62,uNight);
      if(uShadeOn>.5&&uIndoor<.5&&uNight<.95){
-      float z=texture2D(tDepth,vUv).r; vec4 q=uInv*vec4(vec3(vUv,z)*2.-1.,1.); vec3 w=q.xyz/q.w, d=w-uCam; float L=min(length(d),120.); d=normalize(d);
+      float z=TX(tDepth,vUv).r; vec4 q=uInv*vec4(vec3(vUv,z)*2.-1.,1.); vec3 w=q.xyz/q.w, d=w-uCam; float L=min(length(d),120.); d=normalize(d);
       float a=0., j0=h2(gl_FragCoord.xy);
-      for(int i=0;i<10;i++){ vec3 p=uCam+d*L*(float(i)+j0)/10.; vec4 s=uShadeM*vec4(p,1.); vec3 u=s.xyz/s.w*.5+.5; a+=(u.x<0.||u.x>1.||u.y<0.||u.y>1.)?1.:step(u.z-.001,textureLod(uShade,u.xy,0.).r); }
+      for(int i=0;i<10;i++){ vec3 p=uCam+d*L*(float(i)+j0)/10.; vec4 s=uShadeM*vec4(p,1.); vec3 u=s.xyz/s.w*.5+.5; a+=(u.x<0.||u.x>1.||u.y<0.||u.y>1.)?1.:step(u.z-.001,TX(uShade,u.xy).r); }
       float toward=pow(max(dot(d,uLight),0.),4.);
       g+=uTint*vec3(1.,.86,.58)*(a/10.)*(1.-exp(-L*.018))*(.05+.34*toward)*(1.-uNight);
      }
      float ao=1.; // darker where things meet: how much nearby surface leans over this point
-     if(uIndoor<.5){ float z=texture2D(tDepth,vUv).r; vec3 P=at(vUv,z); float D=length(P-uCam);
+     if(uIndoor<.5){ float z=TX(tDepth,vUv).r; vec3 P=at(vUv,z); float D=length(P-uCam);
       if(z<.99999&&D<70.){ vec3 N=normalize(cross(dFdx(P),dFdy(P))); if(dot(N,uCam-P)<0.) N=-N;
        float occ=0., a=h2(gl_FragCoord.xy+3.)*6.283, rad=clamp(.55/D,.006,.12);
-       for(int i=0;i<10;i++){ float q=(float(i)+.5)/10.; vec2 o=vec2(cos(a),sin(a))*rad*sqrt(q); a+=2.4; vec2 uv=vUv+o*vec2(uRes.y/uRes.x,1.); vec3 v=at(uv,texture2D(tDepth,uv).r)-P; float l=length(v)+1e-4; occ+=max(dot(N,v/l)-.18,0.)*smoothstep(1.3,.25,l); }
+       for(int i=0;i<10;i++){ float q=(float(i)+.5)/10.; vec2 o=vec2(cos(a),sin(a))*rad*sqrt(q); a+=2.4; vec2 uv=vUv+o*vec2(uRes.y/uRes.x,1.); vec3 v=at(uv,TX(tDepth,uv).r)-P; float l=length(v)+1e-4; occ+=max(dot(N,v/l)-.18,0.)*smoothstep(1.3,.25,l); }
        ao=1.-clamp(occ/10.*1.9,0.,.62)*smoothstep(70.,35.,D); } }
      gl_FragColor=vec4(g,ao); }`,
   });
   const blurMat = new THREE.ShaderMaterial({
     uniforms: { tScene: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: POST_VS, depthTest: false, depthWrite: false,
-    fragmentShader: 'uniform sampler2D tScene; uniform vec2 uDir; varying vec2 vUv; void main(){vec3 c=vec3(0.);float w=0.,a=0.,wa=0.;for(int i=-6;i<=6;i++){float f=float(i*i),k=exp(-f/14.),n=exp(-f/2.5);vec4 t=texture2D(tScene,vUv+uDir*float(i)*1.3);c+=t.rgb*k;w+=k;a+=t.a*n;wa+=n;}gl_FragColor=vec4(c/w,a/wa);}',
+    fragmentShader: TX + 'uniform sampler2D tScene; uniform vec2 uDir; varying vec2 vUv; void main(){vec3 c=vec3(0.);float w=0.,a=0.,wa=0.;for(int i=-6;i<=6;i++){float f=float(i*i),k=exp(-f/14.),n=exp(-f/2.5);vec4 t=TX(tScene,vUv+uDir*float(i)*1.3);c+=t.rgb*k;w+=k;a+=t.a*n;wa+=n;}gl_FragColor=vec4(c/w,a/wa);}',
   });
   const canGlow = canDepth && renderer.capabilities.isWebGL2;
   function drawGlow(indoor) {
@@ -1375,6 +1382,14 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const crispU = { tDepth: { value: rt.depthTexture || null }, uRes: { value: res }, uOcc: { value: 0 }, uCam: U.uCam, uLight: U.uLight };
   const crispOn = canDepth || !!crispNoDepth; // without depth the figure would show through walls, so it stays painted
+  // build every shader at once, off the main thread where the browser can, instead of one by one in the first frame
+  async function prepare(view = scene) {
+    if (!renderer.compileAsync) return;
+    renderer.setRenderTarget(usePost ? rt : null); const jobs = [renderer.compileAsync(view, camera)]; renderer.setRenderTarget(null);
+    if (usePost && view === scene) for (const m of [kuwaMat, glowPass, blurMat]) { quad.material = m; renderer.setRenderTarget(rt2); jobs.push(renderer.compileAsync(postScene, postCam)); renderer.setRenderTarget(null); }
+    if (usePost && view === scene) { quad.material = postMat; jobs.push(renderer.compileAsync(postScene, postCam)); }
+    await Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 25000))]);
+  }
   function render(view = scene) {
     if (view === scene) { drawShade(); drawMirror(); }
     U.uShadeOn.value = view === scene && shade ? 1 : 0; // the lift is indoors
@@ -1524,5 +1539,5 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     return { x: t[1] - 0.3, y: t[5], z: t[3] - 0.3 };
   }
   function setDoor(i, side, v) { for (const d of heroes[i].doors) if (side === 0 || d.side === side) d.target = v; }
-  return { THREE, scene, camera, heroes, plan, setHour, setBare, setRise, setPaint, light: U, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, roofSpot, paint, inkFor, glowMat, setPost, crisp: crispOn ? crisp : null, crispU, addSigns, addPlaceArt, spots, anchor };
+  return { THREE, scene, camera, heroes, plan, prepare, setHour, setBare, setRise, setPaint, light: U, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, roofSpot, paint, inkFor, glowMat, setPost, crisp: crispOn ? crisp : null, crispU, addSigns, addPlaceArt, spots, anchor };
 }

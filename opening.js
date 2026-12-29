@@ -94,7 +94,7 @@ export function makeMap(world) {
     uniforms: { tMap: { value: tex }, tCover: { value: tex2 }, uA: { value: 1 } }, side: THREE.DoubleSide, transparent: true,
     vertexShader: 'attribute float aShade; varying vec2 vUv; varying float vS; void main(){vUv=uv;vS=aShade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform sampler2D tMap; uniform sampler2D tCover; uniform float uA; varying vec2 vUv; varying float vS;
-      void main(){ vec3 c=gl_FrontFacing?texture2D(tMap,vUv).rgb:texture2D(tCover,vec2(1.-fract(vUv.x*2.),vUv.y<.25||(vUv.y>.5&&vUv.y<.75)?1.-fract(vUv.y*4.):fract(vUv.y*4.))).rgb;
+      void main(){ vec3 c=gl_FrontFacing?texture2D(tMap,vUv).rgb:texture2D(tCover,vec2(fract(vUv.x*2.),vUv.y<.25||(vUv.y>.5&&vUv.y<.75)?1.-fract(vUv.y*4.):fract(vUv.y*4.))).rgb;
       float cx=abs(vUv.x-.5)*104., cz=abs(fract(vUv.y*4.+.5)-.5)*52.; if(vUv.y<.02||vUv.y>.98) cz=9.;
       c*=1.-.13*exp(-min(cx,cz)*1.6); gl_FragColor=vec4(c*(1.-vS),uA); }`,
   });

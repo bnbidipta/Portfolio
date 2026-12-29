@@ -350,7 +350,7 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
 </style></noscript>
 </head>
 <body class="intro">
-<canvas id="c" tabindex="0" aria-label="Painted 3D city, lit for the time of day where you are. You walk a small character along the streets; each glowing tower is a project you can enter. Use the project list for a text version."></canvas>
+<canvas id="c" tabindex="0" aria-label="Painted 3D city, lit for the time of day where you are. You walk a small character along the streets; each pencil-drawn tower is a project you can enter. Use the project list for a text version."></canvas>
 <div id="labels"></div>
 <div id="prompt" aria-hidden="true"><div><kbd>E</kbd><b id="promptText"></b></div></div>
 <div id="fade"></div>
@@ -470,7 +470,7 @@ document.body.classList.toggle('touch', touch);
 function setMap(open) { document.body.classList.toggle('mapOpen', open); $('mapBtn').setAttribute('aria-expanded', String(open)); }
 $('mapBtn').addEventListener('click', () => setMap(!document.body.classList.contains('mapOpen')));
 const compact = matchMedia('(max-width: 640px), (max-height: 500px)');
-const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) <= 4;
+const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) < 4; // others start full and step down if they can't keep up
 const letters = (el, text) => { el.innerHTML = [...text].map((ch, i) => ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`).join(''); };
 const progress = (p, msg) => { $('bar').style.setProperty('--p', p + '%'); if (msg) $('stage').textContent = msg; };
 letters($('title'), 'Bidipta Nandan');
@@ -498,7 +498,7 @@ function applyAbout() {
 const caseOf = (p) => CASES[p.id] || null;
 function toFill(cs) { if (!cs) return 0; let n = SECTIONS.filter(([k]) => !filled(cs[k])).length; for (const k of ['role', 'ai', 'metric']) if (!filled(cs[k])) n++; return n; }
 function renderWork() {
-  $('workLead').textContent = (ABOUT.headline || '') + ' Each case study covers the problem, why AI, what I built, how I measured it and the trade-offs.';
+  $('workLead').textContent = (ABOUT.headline || '') + ' Each case study starts with the brief, what I did, the key decision and what happened.';
   const list = PROJECTS.map((p, i) => [p, i]).filter(([p]) => caseOf(p));
   $('workItems').innerHTML = list.map(([p, i], k) => {
     const cs = caseOf(p), left = toFill(cs);
@@ -1575,7 +1575,7 @@ async function start() {
 
   const v = new THREE.Vector3(), camGoal = new THREE.Vector3();
   const angLerp = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
-  let shown = 0, lit = -1, pull = 0, touched = performance.now(); for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(n, () => { touched = performance.now(); }, { passive: true }); let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
+  let settled = false, shown = 0, lit = -1, pull = 0, touched = performance.now(); for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(n, () => { touched = performance.now(); }, { passive: true }); let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
   function frame(now) {
     if (dead) return;
     requestAnimationFrame(frame);
@@ -1589,9 +1589,18 @@ async function start() {
     if (pageOpen === null && !ride) for (const h of heroes) if (h.sketch.value > 0 && seen.has(h.p.id)) h.sketch.value = reduce ? 0 : Math.max(0, h.sketch.value - dt / 1.6);
     if (ride && ride.state.phase !== 'roof' && liftFrame(dt)) return;
     // if this device can't keep up, draw at a lower resolution first, and only then drop the heavy paint passes
-    if (!first && !intro && !travel && document.visibilityState === 'visible' && postOn) {
+    if (!first && !intro && !travel && document.visibilityState === 'visible' && !settled) {
       perf.t += raw; perf.n++;
-      if (perf.t > 3) { if (perf.t / perf.n > 1 / 28) { const p = renderer.getPixelRatio(); if (p > 0.56) { renderer.setPixelRatio(Math.max(0.55, p * 0.74)); renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); } else { world.setPost(false); postOn = false; renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1)); renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); } } perf.t = 0; perf.n = 0; }
+      if (perf.t > 3) {
+        if (perf.t / perf.n > 1 / 28) {
+          const q = renderer.getPixelRatio();
+          if (q > 0.56) renderer.setPixelRatio(Math.max(0.55, q * 0.74));
+          else if (postOn) { world.setPost(false); postOn = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 0.75)); }
+          else settled = true;
+          renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight);
+        }
+        perf.t = 0; perf.n = 0;
+      }
     }
 
     // where you want to go this frame
@@ -1812,7 +1821,7 @@ async function start() {
     const pr = $('prompt');
     if (near >= 0 && !hide && !busy) {
       const d = heroes[near].doors.reduce((a, b) => (Math.hypot(P.x - a.x, P.z - a.z) < Math.hypot(P.x - b.x, P.z - b.z) ? a : b));
-      v.set(d.wall + d.side * 0.1, 1.9, d.z).project(camera);
+      v.set(d.wall + d.side * 0.1, 1.62, d.z).project(camera); v.y -= 0.02;
       $('promptText').textContent = `${touch ? 'Tap Step inside for' : 'Enter'} ${heroes[near].p.name}`;
       pr.querySelector('kbd').hidden = touch;
       pr.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * hgt}px) translate(-50%,-100%)`;
@@ -1843,7 +1852,6 @@ async function start() {
   }
   W = api;
   refreshSeen();
-  requestAnimationFrame(frame);
   fromHash();
   groundWords().then((c) => { if (c) world.paintGround(c, 0, 79.6, 11, 5.5); }).catch(() => {});
   (async () => {
@@ -1851,6 +1859,9 @@ async function start() {
     world.addSigns(signCanvas);
     world.addPlaceArt(placeCanvas);
   })().catch(() => {});
+  try { await world.prepare(); } catch (e) {} // the map cover keeps moving while the city's shaders are built
+  last = performance.now(); requestAnimationFrame(frame);
+  setTimeout(() => { world.prepare(lift.scene).catch(() => {}); }, 7000); // so the first ride starts without a hitch
 }
 
 start().catch(() => { flat('Projects'); });
