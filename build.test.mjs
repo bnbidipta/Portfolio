@@ -86,3 +86,14 @@ test('contact links are in the served HTML', () => {
 test('AI projects lead', () => {
   assert.deepEqual(real.map((p) => p.id), ['nestora', 'ledger', 'oneread', 'overtone', 'myoutfits']);
 });
+
+test('every lift card is short, and the headline number keeps its source', async () => {
+  const { FLOORS, PROJECTS } = await load();
+  for (const [id, floors] of Object.entries(FLOORS)) {
+    assert.ok(PROJECTS.some((p) => p.id === id), id);
+    for (const f of floors) {
+      assert.ok(f.text.trim().split(/\s+/).length <= 18, f.title);
+      if (f.text.includes('97.6%')) assert.match(f.text, /500 synthetic briefs/);
+    }
+  }
+});

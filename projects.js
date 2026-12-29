@@ -121,3 +121,16 @@ export const SECTIONS = [
   ['tradeoffs', 'Trade-offs I made', 'The calls you made on cost, speed, accuracy and privacy.'],
   ['next', 'What I would do next', 'Your next bet, and how you would test it.'],
 ];
+
+// What the lift passes on the way up, one entry a floor (at most 18 words each). The roof shows
+// the case study's status, the link and the full write-up. Towers without floors open the page instead.
+export const FLOORS = {
+  nestora: [
+    { title: 'The problem', text: 'Loose briefs must become rooms that fit and pass building codes. Mistakes surface late and get costly.', art: 'misfit' },
+    { title: 'Who it is for', text: 'A Mumbai family building two storeys on a 30 by 40 ft plot, or fitting out a flat.', art: 'family' },
+    { title: 'The idea', text: 'One house, one record. Floor plan, structure, services, paint and quantities all come from the same place.', art: 'layers' },
+    { title: 'Where AI helps, and where it doesn’t', text: 'AI only reads the family’s words. It never sets a dimension; a solver and five rule checks do.', art: 'reader' },
+    { title: 'What I built', text: 'Fourteen calculation services and the checks run behind one 3D house you can switch between views.', art: 'bench' },
+    { title: 'How I checked it', text: '97.6% of layouts passed every check first time, on 500 synthetic briefs. Only 69.2% were feasible.', art: 'stack' },
+  ],
+};
