@@ -62,9 +62,8 @@ test('home page has search and share metadata', () => {
   assert.ok(readFileSync(new URL('./og.jpg', import.meta.url)).length > 10000);
 });
 
-test('first screen: controls are collapsed, the card counts real projects', () => {
-  assert.match(html, /<details id="keys">\s*<summary>Controls<\/summary>/);
-  assert.ok(html.includes(`<b id="cardName">${real.length} projects</b>`));
+test('first screen: the key hints stay folded away', () => {
+  assert.match(html, /<details id="keys"><summary/);
 });
 
 test('GitHub links say so, and GitHub is a contact', () => {
@@ -123,4 +122,7 @@ test('contact links are icons with names', () => {
 test('the opening line, its proof and the ending are in the page', () => {
   assert.ok(html.includes(`id="proof">${data.ABOUT.proof}<`)); assert.ok(html.includes('What should we build here?'));
   assert.ok(!/id="(bar|ask)"/.test(html), 'no progress bar, no question before the opening');
+  const top = html.match(/<header class="top">[\s\S]*?<\/header>/)[0], rail = html.match(/<nav class="rail"[\s\S]*?<\/nav>/)[0];
+  assert.ok(!/<p|<button|class="dock"/.test(top), 'only the name and links on the left');
+  for (const id of ['map', 'workBtn', 'next', 'clockBtn', 'soundBtn', 'keys']) assert.ok(rail.includes(`id="${id}"`), id + ' is in the one column');
 });
