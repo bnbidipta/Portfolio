@@ -65,8 +65,19 @@ function draw(world) {
   return c;
 }
 
+// the front of the folded map
+function cover() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d'); if (!g) return null;
+  g.fillStyle = '#f0e4c9'; g.fillRect(0, 0, 512, 512); g.textAlign = 'center';
+  g.strokeStyle = PENCIL; g.lineWidth = 5; g.strokeRect(26, 26, 460, 460); g.lineWidth = 2; g.strokeRect(38, 38, 436, 436);
+  g.fillStyle = '#b8472f'; g.font = '116px "Caveat Brush", cursive'; g.fillText('My city', 256, 250);
+  g.fillStyle = PENCIL; g.font = '44px "Caveat Brush", cursive'; g.fillText('unfold me', 256, 330);
+  return c;
+}
+
 export function makeMap(world) {
-  const { THREE } = world, sheet = draw(world);
+  const { THREE } = world, sheet = draw(world), front = cover();
   const geo = new THREE.BufferGeometry(), panels = [], uv = [], idx = [];
   for (let s = 0; s < 4; s++) for (let h = 0; h < 2; h++) {
     const b = panels.length;
@@ -78,11 +89,12 @@ export function makeMap(world) {
   geo.setAttribute('aShade', new THREE.BufferAttribute(shade, 1)); geo.setIndex(idx);
   const tex = sheet ? new THREE.CanvasTexture(sheet) : null;
   if (tex) tex.anisotropy = 8;
+  const tex2 = front ? new THREE.CanvasTexture(front) : null;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { tMap: { value: tex }, uA: { value: 1 } }, side: THREE.DoubleSide, transparent: true,
+    uniforms: { tMap: { value: tex }, tCover: { value: tex2 }, uA: { value: 1 } }, side: THREE.DoubleSide, transparent: true,
     vertexShader: 'attribute float aShade; varying vec2 vUv; varying float vS; void main(){vUv=uv;vS=aShade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tMap; uniform float uA; varying vec2 vUv; varying float vS;
-      void main(){ vec3 c=gl_FrontFacing?texture2D(tMap,vUv).rgb:vec3(.93,.88,.78);
+    fragmentShader: `uniform sampler2D tMap; uniform sampler2D tCover; uniform float uA; varying vec2 vUv; varying float vS;
+      void main(){ vec3 c=gl_FrontFacing?texture2D(tMap,vUv).rgb:texture2D(tCover,vec2(1.-fract(vUv.x*2.),vUv.y<.25||(vUv.y>.5&&vUv.y<.75)?1.-fract(vUv.y*4.):fract(vUv.y*4.))).rgb;
       float cx=abs(vUv.x-.5)*104., cz=abs(fract(vUv.y*4.+.5)-.5)*52.; if(vUv.y<.02||vUv.y>.98) cz=9.;
       c*=1.-.13*exp(-min(cx,cz)*1.6); gl_FragColor=vec4(c*(1.-vS),uA); }`,
   });
@@ -93,11 +105,11 @@ export function makeMap(world) {
       panels.forEach(([u, v, s, h], i) => {
         const [x, y, z] = foldPoint(u, v, k, s);
         pos.set([x * W, y * W + (1 - k) * (s * 2 + h) * 0.2, z * D], i * 3);
-        shade[i] = (s % 2 ? 0.22 : 0.05) * (1 - k) + (h ? 0.08 * (1 - k) : 0);
+        shade[i] = (s % 2 ? 0.12 : 0.02) * (1 - k) + (h ? 0.08 * (1 - k) : 0);
       });
       geo.attributes.position.needsUpdate = geo.attributes.aShade.needsUpdate = true;
       mat.uniforms.uA.value = alpha; mesh.visible = alpha > 0;
     },
-    dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); if (tex) tex.dispose(); },
+    dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); if (tex) tex.dispose(); if (tex2) tex2.dispose(); },
   };
 }

@@ -138,27 +138,65 @@ body.flat #soundBtn{display:none}
 body.intro #mapBox{opacity:0;transform:translateX(30px)}
 body.intro .dock{opacity:0;transform:translate(-50%,40px)}
 body.intro #keys,body.intro #stick{opacity:0;transform:translateY(30px)}
-body.intro #topBtns,body.intro #swingBtn,body.intro #jumpBtn{opacity:0}
+body.intro #swingBtn,body.intro #jumpBtn,body.intro #clockBtn{opacity:0}
+/* the way to the work is there from the first second, over the loading page and the opening */
+body.intro #topBtns{display:flex;position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);z-index:7}
+body.intro #mapBtn,body.intro .top .cta,body.intro .top .proto{display:none}
+#work{z-index:8}
 body.intro #labels{opacity:0}
+#topBtns{display:none}
 #mapBox{transition-delay:.15s}.dock{transition-delay:.3s}#keys,#stick{transition-delay:.45s}
-#skip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font-size:13px;color:var(--muted);margin:0;animation:pulse 2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.4}}
+#skip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font-size:14px;font-weight:600;color:var(--cream);background:var(--glass);border-radius:999px;padding:8px 16px;margin:0;white-space:nowrap}
 
 #toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);background:var(--sun);color:var(--deep);font:28px/1.1 "Caveat Brush",cursive;padding:12px 22px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center;max-width:calc(100% - 32px);animation:pop .45s var(--ease)}
 
 /* loading */
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,#1b3a8a,#081230 60%);z-index:6;text-align:center;padding:24px;transition:opacity .8s,visibility .8s}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#e9dcc0;z-index:6;text-align:center;padding:24px;transition:opacity .6s,visibility .6s}
 #loading.done{opacity:0;visibility:hidden}
-#loading h2{font-size:46px;color:#fff3c4;text-shadow:3px 3px 0 #d6336c}
-.sky{display:block;width:min(280px,72vw);margin:0 auto 10px;overflow:visible}
-.sky .ln{fill:none;stroke:#f2c230;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:drawsky 2.6s var(--ease) forwards}
-.sky .water{stroke:#7fa3ff;stroke-width:1.2;animation-delay:.6s}
-.sky .moon{fill:#ffe08a;filter:drop-shadow(0 0 10px rgba(255,224,138,.8));animation:pop .8s var(--ease) both .3s}
+/* the folded map, waiting on the table */
+.folded{width:min(250px,64vw);aspect-ratio:1/1.12;display:flex;flex-direction:column;justify-content:center;padding:20px;color:#3b3a44;background:linear-gradient(90deg,rgba(59,58,68,.12),transparent 7%),#f3ead6;border-radius:3px;box-shadow:3px 3px 0 #e2d4b6,6px 6px 0 #d5c5a3,9px 9px 0 #c8b792,14px 20px 34px rgba(80,60,30,.28);transform:rotate(-1.5deg)}
+.folded svg{width:100%;height:auto;overflow:visible}
+.folded .ln{fill:none;stroke:#3b3a44;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:drawsky 2.6s var(--ease) forwards}
+.folded .water{stroke:#5f86b8;stroke-width:1.4;animation-delay:.6s}
 @keyframes drawsky{to{stroke-dashoffset:0}}
-#loading p{color:var(--soft);margin:6px 0 16px}
-.brush{width:min(260px,70vw);height:14px;margin:auto;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
-.brush i{display:block;height:100%;width:var(--p,8%);background:repeating-linear-gradient(100deg,#f2c230 0 10px,#e89a2c 10px 16px,#ffe08a 16px 22px);border-radius:8px;transition:width .5s var(--ease);animation:flow 1.2s linear infinite;background-size:44px 100%}
-@keyframes flow{to{background-position:44px 0}}
+.folded h2{font-size:34px;color:#a83c26;margin-top:10px}
+.folded p{margin:6px 0 12px;font-size:14px;color:#55515c}
+.brush{height:8px;border-radius:8px;background:rgba(59,58,68,.14);overflow:hidden}
+.brush i{display:block;height:100%;width:var(--p,8%);background:#c4482f;border-radius:8px;transition:width .5s var(--ease)}
+
+/* the time of day */
+#clockBtn{position:fixed;right:68px;bottom:16px;height:44px;padding:0 14px;z-index:2;font-variant-numeric:tabular-nums}
+#clock{position:fixed;right:16px;bottom:70px;width:min(300px,calc(100% - 32px));background:var(--glass);border:1.5px solid var(--line);border-radius:18px;padding:12px 16px 14px;z-index:3;backdrop-filter:blur(4px)}
+#clock label{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--soft)}
+#clock output{font:26px/1 "Caveat Brush",cursive;color:#fff3c4}
+#clock input{width:100%;height:44px;margin:0;accent-color:var(--sun);cursor:pointer}
+#clock .ends{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+#clock .ends button{min-height:44px}
+@media(max-width:1000px){#clockBtn{bottom:96px}#clock{bottom:150px}}
+@media(max-width:640px),(max-height:500px){#clockBtn{bottom:auto;top:calc(env(safe-area-inset-top) + 62px);right:calc(env(safe-area-inset-right) + 62px);font-size:14px;padding:0 12px}#clock{bottom:auto;top:calc(env(safe-area-inset-top) + 114px);right:calc(env(safe-area-inset-right) + 10px)}body.mapOpen #clockBtn,body.mapOpen #clock{display:none}}
+body.flat #clockBtn,body.flat #clock{display:none}
+
+/* riding the lift */
+#lift{position:fixed;inset:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+#lift h2{position:absolute;left:24px;top:18px;font-size:34px;color:#fff3c4;text-shadow:0 2px 0 rgba(8,18,48,.8),0 0 18px rgba(8,18,48,.6)}
+#lift h2 small{display:block;font:600 14px/1.3 Figtree,system-ui,sans-serif;color:var(--cream);margin-top:4px}
+.lcard{position:absolute;right:clamp(20px,4vw,64px);top:50%;transform:translateY(-50%);width:min(30vw,400px);background:#fbf5e6;color:#2c2a33;border-radius:6px;padding:24px;box-shadow:4px 5px 0 rgba(8,18,48,.35)}
+.lcard h3{font-size:30px;color:#a83c26;margin-bottom:10px}
+.lcard p{margin:0;font-size:20px;line-height:1.45}
+.lcard .row{margin-top:18px}
+.lcard .btn{background:#a83c26;color:#fff}
+.lcard .row button{background:#fff;color:#2c2a33;border:1.5px solid #2c2a33;box-shadow:none}
+#lBar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);display:flex;gap:8px}
+body.lift .top,body.lift #topBtns,body.lift .dock,body.lift #mapBox,body.lift #keys,body.lift #stick,body.lift #swingBtn,body.lift #jumpBtn,body.lift #prompt,body.lift #labels,body.lift #clockBtn,body.lift #clock{visibility:hidden}
+body.lift #soundBtn{z-index:5}
+@media(max-width:1000px){body.lift #soundBtn{bottom:auto;top:16px}}
+@media(max-aspect-ratio:21/20){
+  .lcard{left:14px;right:14px;top:auto;width:auto;transform:none;bottom:calc(env(safe-area-inset-bottom) + 76px);padding:16px 18px}
+  .lcard h3{font-size:25px;margin-bottom:6px}.lcard p{font-size:17px}
+  #lift h2{left:16px;top:calc(env(safe-area-inset-top) + 12px);font-size:28px}
+  #lBar{width:calc(100% - 28px)}#lBar button{flex:1;padding:0 8px;font-size:14px;white-space:nowrap}
+}
+@media(max-height:500px){.lcard{padding:14px 16px;top:44%}.lcard h3{font-size:23px;margin-bottom:4px}.lcard p{font-size:15px}.lcard .row{margin-top:8px}#lift h2{font-size:24px;top:10px}#lBar{bottom:8px}}
 
 /* inside a building: the project page */
 .sheet{position:fixed;inset:0;z-index:4;overflow:auto;display:grid;place-items:start center;padding:clamp(12px,4vh,48px) 12px}
@@ -208,13 +246,13 @@ body.flat #swingBtn,body.flat #jumpBtn{display:none}
 #fade{position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,#ffe7a3,var(--c,#f2b544) 40%,#3a2408 90%);opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
 
 body.flat #topBtns,body.flat #swingBtn,body.flat #c,body.flat #labels,body.flat .dock,body.flat #mapBox,body.flat #stick,body.flat #keys,body.flat #prompt,body.flat #skip{display:none}
+body.flat #lift{display:none}
 body.flat{overflow:auto;background:radial-gradient(circle at 75% 12%,#f2c23055,transparent 18%),radial-gradient(circle at 20% 22%,#fff3c433,transparent 12%),linear-gradient(#0e2a6b,#081230 70%)}
 body.flat .top{position:static;background:none;padding-bottom:0}
 body.flat #work{position:static;padding-top:0}
 body.flat #work .x,body.flat #closeWork,body.flat #wX{display:none}
 body.flat #listTitle,body.flat #listItems{display:none}
 body.flat #list{position:static;background:none;padding:12px}
-#topBtns{display:none}
 #swingBtn small{display:block;font:500 11px/1 Figtree,sans-serif;opacity:.75;margin-top:3px}
 #swingBtn{flex-direction:column;gap:0}
 #swingBtn.on{box-shadow:0 0 0 6px rgba(242,194,48,.3),0 0 34px rgba(242,194,48,.7);transform:scale(.94)}
@@ -312,7 +350,7 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
 </style></noscript>
 </head>
 <body class="intro">
-<canvas id="c" tabindex="0" aria-label="Painted 3D city at night. You walk a small character along the streets; each glowing tower is a project you can enter. Use the project list for a text version."></canvas>
+<canvas id="c" tabindex="0" aria-label="Painted 3D city, lit for the time of day where you are. You walk a small character along the streets; each glowing tower is a project you can enter. Use the project list for a text version."></canvas>
 <div id="labels"></div>
 <div id="prompt" aria-hidden="true"><div><kbd>E</kbd><b id="promptText"></b></div></div>
 <div id="fade"></div>
@@ -346,6 +384,17 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
   <button class="ghost" id="listBtn">List</button>
 </nav>
 <button id="soundBtn" class="ghost" aria-pressed="false" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<button id="clockBtn" class="ghost" aria-expanded="false" aria-controls="clock" aria-label="Time of day">Time</button>
+<div id="clock" hidden role="group" aria-label="Time of day in the city">
+  <label for="hour">Time of day<output id="hourText" for="hour"></output></label>
+  <input id="hour" type="range" min="0" max="1439" step="5">
+  <div class="ends"><span id="hourNote"></span><button id="hourNow" class="ghost">Now</button></div>
+</div>
+<section id="lift" hidden role="dialog" aria-modal="true" aria-labelledby="lName">
+  <h2><span id="lName"></span><small id="lFloor"></small></h2>
+  <article class="lcard" id="lCard" aria-live="polite"><h3 id="lTitle"></h3><p id="lText"></p><div class="row" id="lLinks" hidden><a class="btn" id="lLive" target="_blank" rel="noopener noreferrer"></a><button id="lCase">Read the full case study</button></div></article>
+  <div id="lBar"><button id="lPause" class="ghost">Pause</button><button id="lTop" class="ghost">Skip to the top</button><button id="lDown">Down</button></div>
+</section>
 <div id="done" class="endcard" hidden role="dialog" aria-labelledby="doneTitle">
   <h2 id="doneTitle">That is the tour</h2>
   <p>Liked something? Let us talk.</p>
@@ -405,7 +454,7 @@ body{overflow:auto!important}.top{position:static!important;opacity:1!important;
     </div>
   </article>
 </div>
-<div id="loading"><div><svg class="sky" viewBox="0 0 280 110" aria-hidden="true"><circle class="moon" cx="198" cy="34" r="15"/><path class="ln" d="M6 92h22V70h10v-16h6v16h12V50l8-10 8 10v42h10V62h14v-8h6v8h8v30h10V40l6-14 6 14v52h12V58h16v34h8V66h10l6-8 6 8v26h14V48h4V36h6v12h4v44h16V70h12v22h24"/><path class="ln water" d="M4 98c40-5 90 5 136 0s96-5 136 0"/><path class="ln water" d="M30 105c30-3 60 3 90 0s60-3 90 0"/></svg><h2>Mixing the paint</h2><p id="stage">Loading the 3D engine</p><div class="brush"><i id="bar"></i></div></div></div>
+<div id="loading"><div class="folded"><svg viewBox="0 0 280 110" aria-hidden="true"><path class="ln" d="M6 92h22V70h10v-16h6v16h12V50l8-10 8 10v42h10V62h14v-8h6v8h8v30h10V40l6-14 6 14v52h12V58h16v34h8V66h10l6-8 6 8v26h14V48h4V36h6v12h4v44h16V70h12v22h24"/><path class="ln water" d="M4 98c40-5 90 5 136 0s96-5 136 0"/></svg><h2>My city</h2><p id="stage">Finding the map</p><div class="brush"><i id="bar"></i></div></div></div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","animejs":"https://cdn.jsdelivr.net/npm/animejs@5.1.0/dist/bundles/anime.esm.min.js"}}
@@ -425,7 +474,7 @@ const low = touch || innerWidth < 720 || (navigator.hardwareConcurrency || 8) <=
 const letters = (el, text) => { el.innerHTML = [...text].map((ch, i) => ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`).join(''); };
 const progress = (p, msg) => { $('bar').style.setProperty('--p', p + '%'); if (msg) $('stage').textContent = msg; };
 letters($('title'), 'Bidipta Nandan');
-let ABOUT = { draft: true }, CASES = {}, SECTIONS = [];
+let ABOUT = { draft: true }, CASES = {}, SECTIONS = [], FLOORS = {};
 const filled = (v) => v !== null && v !== undefined && v !== '';
 const liveLabel = (u) => (u.startsWith('https://github.com/') ? 'View on GitHub' : 'Try it live');
 function linkOk(u) { return typeof u === 'string' && /^https:\/\//.test(u); }
@@ -464,7 +513,9 @@ function renderWork() {
 let workOpen = false, pageFromWork = false;
 function openWork() {
   $('done').hidden = true;
-  renderWork(); workOpen = true; const w = $('work'); w.hidden = true; void w.offsetWidth; w.hidden = false; w.scrollTop = 0;
+  if (W) W.skip();
+  if (PROJECTS.length) renderWork(); // before that, the page's own list is already there
+  workOpen = true; const w = $('work'); w.hidden = true; void w.offsetWidth; w.hidden = false; w.scrollTop = 0;
   ($('wX').offsetParent ? $('wX') : $('closeWork')).focus({ preventScroll: true });
   if (location.hash !== '#work') { try { history.replaceState(null, '', '#work'); } catch (e) {} }
 }
@@ -489,7 +540,7 @@ let PLACES = [], spotOpen = -1, nearP = -1;
 
 // buildings visited, kept on this device
 const seen = new Set();
-try { (JSON.parse(localStorage.getItem('painted-city-seen') || '[]')).forEach((id) => seen.add(id)); } catch (e) {}
+try { (JSON.parse(localStorage.getItem('painted-city-seen') || '[]')).forEach((id) => { if (typeof id === 'string') seen.add(id); }); } catch (e) {}
 const shipped = (p) => p.vercel.length > 0 || !!p.ship;
 const builds = () => PROJECTS.filter(shipped);
 function setCount() {
@@ -505,6 +556,7 @@ function markSeen(p) {
   setCount();
   return builds().every((b) => seen.has(b.id));
 }
+const toastAll = () => setTimeout(() => toast(`You've visited all ${builds().length} builds. Thanks for the walk!`), 600);
 let toastT = 0;
 function toast(msg) {
   const t = $('toast'); t.hidden = true; void t.offsetWidth;
@@ -614,7 +666,7 @@ function showPage(i) {
   pg.scrollTop = 0; $('pX').focus({ preventScroll: true });
   if (anim && !reduce) anim.animate(pg.querySelectorAll('#pGlance > div, #pCase > section'), { opacity: [0, 1], translateY: [14, 0], delay: anim.stagger(60), duration: 300, ease: 'outCubic' });
   if (location.hash !== '#' + p.id) { try { history.replaceState(null, '', '#' + p.id); } catch (e) {} }
-  if (markSeen(p)) setTimeout(() => toast(`You've visited all ${builds().length} builds. Thanks for the walk!`), 600);
+  if (markSeen(p)) toastAll();
   if (W) W.refreshSeen();
 }
 function hidePage(then) {
@@ -622,6 +674,7 @@ function hidePage(then) {
   const i = pageOpen; pageOpen = null;
   $('page').hidden = true;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (!then && W && W.riding()) { $('lCase').focus({ preventScroll: true }); return; } // back to the roof
   if (pageFromWork && !then) { pageFromWork = false; if (W) W.back(i); else $('fade').style.opacity = 0; openWork(); return; }
   pageFromWork = false;
   if (W) W.back(i, then); else $('fade').style.opacity = 0;
@@ -673,7 +726,7 @@ $('next').addEventListener('click', () => step(1));
 $('prev').addEventListener('click', () => step(-1));
 const closeDone = () => { $('done').hidden = true; $('next').focus({ preventScroll: true }); };
 $('keepExploring').addEventListener('click', closeDone);
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) closeDone(); else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else closeList(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('done').hidden) closeDone(); else if (spotOpen >= 0) hideSpot(); else if (pageOpen !== null) hidePage(); else if (workOpen) closeWork(); else if (W && W.riding()) W.down(); else if (!$('clock').hidden) setClock(false); else closeList(); } });
 
 function fromHash() {
   const id = location.hash.slice(1);
@@ -684,6 +737,23 @@ function fromHash() {
 }
 addEventListener('hashchange', fromHash);
 $('keys').addEventListener('click', (e) => { if (e.detail) document.activeElement.blur(); }); // so Space still jumps after a mouse click
+
+// the time of day: the visitor's own clock, or an hour they want to see
+let preview = null, clockText = null;
+function setClock(open) { $('clock').hidden = !open; $('clockBtn').setAttribute('aria-expanded', String(open)); if (open) { showHour(); $('hour').focus({ preventScroll: true }); } else $('clockBtn').focus({ preventScroll: true }); }
+function realHour() { const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+function showHour() {
+  if (!clockText) return;
+  const h = preview ?? realHour(), t = clockText(h);
+  $('hourText').textContent = t; $('hour').setAttribute('aria-valuetext', t);
+  if (preview === null) $('hour').value = Math.round(h * 60);
+  $('hourNote').textContent = preview === null ? 'Your time, right now' : 'Previewing'; $('hourNow').disabled = preview === null;
+  $('clockBtn').textContent = t; $('clockBtn').setAttribute('aria-label', `Time of day in the city: ${t}. Change it`);
+}
+$('clockBtn').addEventListener('click', () => setClock($('clock').hidden));
+$('hour').addEventListener('input', () => { preview = +$('hour').value / 60; showHour(); });
+$('hourNow').addEventListener('click', () => { preview = null; showHour(); $('hour').focus({ preventScroll: true }); });
+setInterval(() => { if (preview === null) showHour(); }, 20000);
 
 function flat(msg) {
   document.body.classList.add('flat'); document.body.classList.remove('intro');
@@ -929,13 +999,14 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
 
 async function start() {
   progress(12, 'Loading the 3D engine');
-  { const m = await import('./projects.js'); PROJECTS = m.PROJECTS; ABOUT = m.ABOUT || ABOUT; CASES = m.CASES || {}; SECTIONS = m.SECTIONS || []; }
+  { const m = await import('./projects.js'); PROJECTS = m.PROJECTS; ABOUT = m.ABOUT || ABOUT; CASES = m.CASES || {}; SECTIONS = m.SECTIONS || []; FLOORS = m.FLOORS || {}; }
   document.body.classList.toggle('draft', !!ABOUT.draft);
-  applyAbout(); renderList(); setCount();
+  applyAbout(); renderList(); setCount(); if (workOpen) renderWork();
   try { PLACES = (await import('./places.js')).PLACES; } catch (e) { PLACES = []; }
   renderLoves();
-  const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js'), import('./hero.js')]);
-  progress(55, 'Painting the city');
+  const [mod, chr, THREE, { reach, pickCamera, lookAngles, LIFT_ONLY }, { makeHero }, day, opening, { createRide }, { createLift }] = await Promise.all([import('./world.js'), import('./character.js'), import('three'), import('./camera.js'), import('./hero.js'), import('./daylight.js'), import('./opening.js'), import('./ride.js'), import('./lift.js')]);
+  clockText = day.clockText; showHour();
+  progress(55, 'Sharpening the pencils');
   await new Promise((r) => setTimeout(r, 30));
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: low, powerPreference: 'high-performance' }); }
@@ -948,11 +1019,13 @@ async function start() {
   const { camera, heroes } = world;
   const el = renderer.domElement;
   camera.fov = innerWidth < 640 ? 68 : 58; camera.updateProjectionMatrix(); world.setSize(innerWidth, innerHeight);
-  progress(80, 'Lighting the lamps');
+  progress(80, 'Folding the map');
+  heroes.forEach((h) => { h.sketch.value = seen.has(h.p.id) ? 0 : 1; }); // a drawing until you've been inside
 
   // you, and the people out for a walk
   const me = makeHero(world);
   world.scene.add(me.root);
+  const lift = createLift(world, me);
   const crowd = chr.makeCrowd(world, low ? 3 : 8, rng(11));
   const P = { x: 0, z: 84, y: 0, vy: 0, h: 0, // facing the visitor
     vx: 0, vz: 0, speed: 0, run: false };
@@ -1178,17 +1251,83 @@ async function start() {
     seq = { kind: 'in', i, d, t: 0, h0: P.h, h1: Math.atan2(-d.side, 0), yaw0: C.yaw, yaw1: d.side * Math.PI / 2 };
     if (reduce) { $('fade').style.opacity = 0.95; showPage(i); seq = null; me.root.visible = false; busy = 'inside'; }
   }
+  // the lift: up past one card a floor, out on the roof, down in a second
+  let ride = null, rideI = -1, paused = false, pressed = false, shownFloor = -2;
+  const riding = () => ride !== null;
+  function holdRide() { if (!ride) return; ride.hold(paused || pressed); $('lPause').textContent = paused ? 'Carry on' : 'Pause'; }
+  function startLift(i) {
+    const p = PROJECTS[i];
+    rideI = i; ride = createRide(FLOORS[p.id].length); paused = pressed = false; shownFloor = -2; busy = 'lift';
+    P.vx = P.vz = P.vy = 0; me.root.visible = true; lift.open(FLOORS[p.id]);
+    $('lName').textContent = p.name; $('lLinks').hidden = true; $('lCard').style.opacity = 0;
+    $('lPause').hidden = $('lTop').hidden = false; holdRide();
+    document.body.classList.add('lift'); $('lift').hidden = false; $('fade').style.opacity = 0; $('lPause').focus({ preventScroll: true });
+  }
+  function reachRoof() {
+    const p = PROJECTS[rideI], spot = world.roofSpot(rideI);
+    lift.close(); world.scene.add(me.root);
+    P.x = spot.x; P.y = spot.y; P.z = spot.z; P.h = 0; me.cheer(0.5);
+    $('lFloor').textContent = 'The roof'; $('lTitle').textContent = 'The result'; $('lText').textContent = (caseOf(p) || {}).status || p.line;
+    const ok = p.live && linkOk(p.live); $('lLive').hidden = !ok; if (ok) { $('lLive').href = p.live; $('lLive').textContent = liveLabel(p.live); } else $('lLive').removeAttribute('href');
+    $('lLinks').hidden = false; $('lCard').style.opacity = 1; $('lPause').hidden = $('lTop').hidden = true; music?.hum(false); music?.chime();
+    if (pageOpen === null) (ok ? $('lLive') : $('lCase')).focus({ preventScroll: true });
+  }
+  // put the lift away, wherever it is, and hand the figure back to the city
+  function endLift() {
+    if (!ride) return;
+    ride = null; lift.close(); world.scene.add(me.root); music?.hum(false);
+    document.body.classList.remove('lift'); $('lift').hidden = true;
+  }
+  function goDown() {
+    if (!ride || ride.state.phase === 'fall' || ride.state.phase === 'bump') return;
+    if (ride.state.phase === 'roof') { lift.open(FLOORS[PROJECTS[rideI].id]); $('lDown').focus({ preventScroll: true }); }
+    paused = pressed = false; ride.drop(); holdRide(); $('lCard').style.opacity = 0; $('lLinks').hidden = true; $('lFloor').textContent = 'Going down!'; music?.hum(false);
+  }
+  $('lPause').addEventListener('click', () => { paused = !paused; holdRide(); });
+  $('lTop').addEventListener('click', () => { if (ride) { paused = pressed = false; ride.top(); holdRide(); } });
+  $('lDown').addEventListener('click', goDown);
+  $('lCase').addEventListener('click', () => { if (ride) showPage(rideI); });
+  $('lift').addEventListener('pointerdown', (e) => { if (!e.target.closest('button,a')) { pressed = true; holdRide(); } });
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { if (pressed) { pressed = false; holdRide(); } });
+  addEventListener('keydown', (e) => {
+    if (!ride || pageOpen !== null) return;
+    if (e.key === ' ' && !e.target.closest?.('button,a')) { e.preventDefault(); if (!e.repeat) { pressed = true; holdRide(); } }
+    if (e.key === 'Tab') { // keep the keyboard inside the lift
+      const f = [...$('lift').querySelectorAll('a[href],button')].filter((b) => b.offsetParent), i = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
+    }
+  });
+  addEventListener('keyup', (e) => { if (e.key === ' ' && pressed) { pressed = false; holdRide(); } });
+  let dizzy = 0, clockT = 0;
+  // one frame inside the lift; false once the figure is back in the city
+  function liftFrame(dt) {
+    ride.step(dt);
+    const s = ride.state;
+    if (s.phase === 'roof') { reachRoof(); return false; }
+    if (s.phase === 'done') { const i = rideI; endLift(); dizzy = 2.4; if (markSeen(PROJECTS[i])) toastAll(); refreshSeen(); exitDoor(i); return false; }
+    clockT += dt;
+    if (s.phase === 'up') {
+      if (s.floor !== shownFloor) { shownFloor = s.floor; const f = FLOORS[PROJECTS[rideI].id][s.floor]; $('lTitle').textContent = f.title; $('lText').textContent = f.text; $('lFloor').textContent = s.floor ? `Floor ${s.floor}` : 'Ground floor'; }
+      $('lCard').style.opacity = s.card; music?.hum(!ride.held);
+      const at = s.y % 1; me.look(at > 0.12 && at < 0.55 ? { yaw: 0.75, pitch: -0.12 } : { yaw: 0.1, pitch: 0 });
+    } else me.look({ yaw: 0, pitch: s.phase === 'fall' ? 0.25 : 0 });
+    if (s.phase === 'bump' && s.t <= dt * 1.5) { music?.crash(); me.land(); }
+    lift.update(s, dt); me.animate(dt, 0, false, 0);
+    if (s.phase === 'fall') me.pose('fall', Math.min(1, s.t * 6), clockT); else if (s.phase === 'up') me.pose('ride', 1, clockT);
+    world.update(dt, null); world.render(lift.scene);
+    return true;
+  }
   const skipDoor = () => { if (seq && seq.kind === 'in') seq.t = 9; };
   addEventListener('keydown', skipDoor);
   addEventListener('pointerdown', skipDoor);
-  const cheered = new Set();
   function exitDoor(i, then) {
+    endLift();
     const d = heroes[i].doors.find((q) => Math.abs(q.wall - P.x) < 1.5) || heroes[i].doors[1];
     world.setDoor(i, d.side, 1);
     P.x = d.wall - d.side * 0.1; P.z = d.z; P.y = 0; P.vy = 0; C.lift = 0; P.h = Math.atan2(d.side, 0); P.vx = P.vz = 0;
     C.yaw = d.side * Math.PI / 2; C.pitch = 0.16; C.tx = d.x; C.tz = d.z;
     me.root.visible = true;
-    if (!reduce && !cheered.has(i)) { cheered.add(i); me.cheer(0.9); } // the first time out of each building
+    if (!reduce && dizzy <= 0 && heroes[i].sketch.value > 0) me.cheer(0.9); // the first time out of each building
     seq = { kind: 'out', i, d, t: 0, then };
     busy = 'exiting';
     $('fade').style.opacity = 0;
@@ -1196,13 +1335,13 @@ async function start() {
   }
 
   const api = {
-    atDoor: () => !!seq,
+    atDoor: () => !!seq, riding, down: goDown, skip: () => skipIntro(),
     refreshSeen,
     // tour stop: land across the avenue from the building, facing its door
     visit(i) { const a = arrival(i); walking(); travelTo(a.x, a.z, a.h, () => { me.land(); P.h = a.h + Math.PI; me.point(1.1); setCard(); }); },
     // go into a building from wherever you are
     goIn(i, fast) {
-      if (busy === 'entering' || busy === 'inside') return;
+      if (busy === 'entering' || busy === 'inside' || busy === 'lift') return;
       cur = i; setCard(); walking();
       if (reduce) { enterDoor(i, heroes[i].doors[1]); return; }
       const b = bestDoor(i);
@@ -1213,6 +1352,7 @@ async function start() {
       } else walkPath(b.pp, () => enterDoor(i, b.d));
     },
     jump(i) {
+      endLift();
       const d = heroes[i].doors[1];
       P.x = d.x; P.z = d.z; P.h = Math.atan2(-d.side, 0); C.yaw = d.side * Math.PI / 2; C.tx = d.x; C.tz = d.z; C.cur = C.dist; C.lift = 0;
       travel = null; path = null; swing = null; climb = null; webM.visible = false; P.y = 0; P.vy = 0; me.root.visible = false; busy = 'inside'; skipIntro();
@@ -1235,7 +1375,7 @@ async function start() {
   const walking = () => { document.body.classList.add('walking'); $('workBtn').textContent = 'My work'; };
   addEventListener('keydown', (e) => {
     if (intro) { skipIntro(); return; }
-    if (pageOpen !== null || spotOpen >= 0 || workOpen || typing(e) || !$('list').hidden) return;
+    if (ride || pageOpen !== null || spotOpen >= 0 || workOpen || typing(e) || !$('list').hidden) return;
     const k = e.key.toLowerCase();
     if (k === 'f') { e.preventDefault(); if (!e.repeat) { fHeld = true; startSwing(); } return; }
     if (k === ' ') { if (e.target.closest?.('button,a,summary')) return; e.preventDefault(); if (!e.repeat) jump(); return; }
@@ -1404,7 +1544,7 @@ async function start() {
     walking(); travelTo(nx, nz, C.yaw + Math.PI);
   });
 
-  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); });
+  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); world.setSize(innerWidth, innerHeight); lift.layout(innerWidth, innerHeight); });
 
   // which door are you standing at?
   function nearDoor() {
@@ -1421,23 +1561,33 @@ async function start() {
     return best;
   }
 
-  // the opening flight down into the plaza
+  // the opening: the map unfolds, the city rises, colour arrives, and the camera comes down to you
+  const paperMap = !reduce && !location.hash && !workOpen ? opening.makeMap(world) : null;
+  if (paperMap) { world.scene.add(paperMap.mesh); paperMap.set(0, 1); world.setBare(1); world.setRise(0); world.setPaint(0); }
   let intro = null;
   function skipIntro() {
     if (!intro) return;
     intro = null; $('skip').hidden = true;
+    world.setBare(0); world.setRise(1); world.setPaint(1); paperMap.dispose(); me.root.scale.setScalar(1);
     document.body.classList.remove('intro');
     setTimeout(() => me.wave(), 300);
   }
 
   const v = new THREE.Vector3(), camGoal = new THREE.Vector3();
   const angLerp = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
-  let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
+  let shown = 0, lit = -1; let idle = 0, pointed = -1, stepT = 0, last = performance.now(), first = true, dead = false, postOn = !low; const perf = { t: 0, n: 0 };
   function frame(now) {
     if (dead) return;
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000;
     const dt = Math.min(0.05, raw); last = now;
+    // the light follows the clock, easing over when you pick another hour
+    { const goal = preview ?? day.hourOf(new Date()), d = Math.abs(goal - shown);
+      if (first || reduce || d < 0.002) shown = goal; else shown = day.easeHour(shown, goal, 1 - Math.exp(-dt * 6));
+      if (shown !== lit) { lit = shown; world.setHour(shown); } }
+    // a tower you've been inside takes its colour, from the door up
+    if (pageOpen === null && !ride) for (const h of heroes) if (h.sketch.value > 0 && seen.has(h.p.id)) h.sketch.value = reduce ? 0 : Math.max(0, h.sketch.value - dt / 1.6);
+    if (ride && ride.state.phase !== 'roof' && liftFrame(dt)) return;
     // if this device can't keep up, drop the heavy paint passes once
     if (!first && !intro && !travel && document.visibilityState === 'visible' && postOn) {
       perf.t += raw; perf.n++;
@@ -1552,7 +1702,7 @@ async function start() {
         if (seq.t > 0.2) { P.x -= d.side * 1.5 * dt; real = 1.5; }
         if (Math.abs(P.x - d.wall) < 0.12 || (P.x - d.wall) * d.side < 0) me.root.visible = false;
         if (seq.t > 0.4 && !seq.wiped) { seq.wiped = true; $('fade').style.opacity = 0.95; if (anim) anim.animate($('fade'), { clipPath: ['circle(0% at 50% 55%)', 'circle(130% at 50% 55%)'], duration: 350, ease: 'inOutQuad' }); }
-        if (seq.t > 0.8) { const i = seq.i; seq = null; busy = 'inside'; showPage(i); world.setDoor(i, 0, 0); }
+        if (seq.t > 0.8) { const i = seq.i; seq = null; world.setDoor(i, 0, 0); if (FLOORS[PROJECTS[i].id]) startLift(i); else { busy = 'inside'; showPage(i); } }
       } else {
         if (seq.t > 0.2) { P.x += d.side * 1.6 * dt; real = 1.6; }
         if ((P.x - d.x) * d.side >= 0) { P.x = d.x; real = 0; }
@@ -1583,6 +1733,7 @@ async function start() {
       me.look(lookAngles((cursor[0] - (v.x + 1) / 2 * innerWidth) / innerHeight, ((1 - v.y) / 2 * innerHeight - cursor[1]) / innerHeight, P.h - C.yaw));
     } else me.look(null);
     me.animate(dt, travel || climb ? 0 : real, run && real > 3, P.y - under, swing ? swing.vy : P.vy, !!swing, tilt, climb ? climb.rate : null);
+    if (dizzy > 0) { dizzy -= dt; me.pose('dizzy', Math.max(0, Math.min(1, dizzy)), clockT += dt); }
     // the splash where the line sticks
     if (burst > 0) { burst = Math.max(0, burst - dt * 2.4); burstM.visible = burst > 0; burstM.scale.setScalar(0.6 + (1 - burst) * 2.2); }
     // speed: widen the lens and paint streaks at the edges
@@ -1620,13 +1771,19 @@ async function start() {
       C.cur = want < C.cur ? want : C.cur + (want - C.cur) * Math.min(1, dt * 3);
       camPose(C.yaw, C.pitch + C.lift, C.cur, C.tx, C.ty, C.tz, camGoal);
       if (!busy) me.root.visible = C.cur >= 1.2;
-      if (intro) {
-        intro.t += dt; const k = Math.min(1, intro.t / intro.dur), e = ease(k);
-        const a = intro.p0, b = intro.p1;
-        v.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e);
-        camera.position.lerpVectors(v, camGoal, Math.pow(k, 2.2));
-        tgt.set(C.tx, C.ty, C.tz).lerp(intro.look, 1 - e); camera.lookAt(tgt);
-        if (k >= 1) skipIntro();
+      if (ride) { // on the roof: the camera hangs off the corner and drifts
+        const a = 0.72 + Math.sin(now / 5200) * 0.12, wide = innerWidth > innerHeight;
+        camera.position.set(P.x + Math.sin(a) * 4.2, P.y + 1.7, P.z + Math.cos(a) * 4.2); camera.lookAt(P.x + (wide ? 0.9 : 0), P.y + (wide ? 0.7 : -0.1), P.z - (wide ? 0.9 : 0));
+        P.h = angLerp(P.h, a, Math.min(1, dt * 3));
+      } else if (intro) {
+        intro.t += Math.min(raw, 0.2); const o = opening.openingAt(intro.t), k = o.camera, e = k * k * (3 - 2 * k), f = 1 - e;
+        paperMap.set(o.unfold, o.map); world.setRise(o.rise); world.setBare(1 - o.fill); world.setPaint(o.paint);
+        const pop = Math.max(0, Math.min(1, (intro.t - 4.7) / 0.5)); me.root.scale.setScalar(Math.max(0.001, pop * (1 + Math.sin(pop * Math.PI) * 0.18)));
+        const [a, c, b] = intro.via;
+        v.set(f * f * a.x + 2 * e * f * c.x + e * e * b.x, f * f * a.y + 2 * e * f * c.y + e * e * b.y, f * f * a.z + 2 * e * f * c.z + e * e * b.z);
+        camera.position.lerpVectors(v, camGoal, Math.pow(k, 4));
+        tgt.lerpVectors(intro.from, intro.look, Math.min(1, e * 1.6)); tgt.lerp(webD.set(C.tx, C.ty, C.tz), Math.pow(k, 3)); camera.lookAt(tgt);
+        if (o.done) skipIntro();
       } else { camera.position.copy(camGoal); camera.lookAt(C.tx, C.ty, C.tz); }
     }
 
@@ -1643,7 +1800,7 @@ async function start() {
 
     // labels over the towers, and the prompt over a door
     const w = innerWidth, hgt = innerHeight;
-    const hide = pageOpen !== null || spotOpen >= 0 || busy === 'entering' || busy === 'inside' || !!intro;
+    const hide = pageOpen !== null || spotOpen >= 0 || busy === 'entering' || busy === 'inside' || !!ride || !!intro;
     const pr = $('prompt');
     if (near >= 0 && !hide && !busy) {
       const d = heroes[near].doors.reduce((a, b) => (Math.hypot(P.x - a.x, P.z - a.z) < Math.hypot(P.x - b.x, P.z - b.z) ? a : b));
@@ -1667,8 +1824,11 @@ async function start() {
       if (shaderFailed) { dead = true; flat('Projects'); return; }
       progress(100);
       $('loading').classList.add('done');
-      if (!reduce && !location.hash) {
-        intro = { t: 0, dur: 4.6, p0: new THREE.Vector3(46, 58, 168), p1: new THREE.Vector3(4, 14, 104), look: new THREE.Vector3(-4, 14, 20) };
+      if (paperMap) {
+        const V = (...q) => new THREE.Vector3(...q), up = Math.max(1, 0.62 / camera.aspect); // a phone starts higher, to see the whole sheet
+        intro = { t: 0, via: [V(0, 232 * up, 40), V(62, 105, 205), V(4, 14, 104)], from: V(0, 0, -2), look: V(-4, 14, 20) };
+        music?.rustle();
+        if (workOpen || location.hash) { skipIntro(); return; }
         $('skip').hidden = false;
       } else skipIntro(), document.body.classList.remove('intro');
     }

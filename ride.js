@@ -1,6 +1,6 @@
 // The lift ride as plain numbers: a steady climb, one card a floor, then a one-second crash.
 export const FLOOR_TIME = 7;
-const FADE = 0.35, CRASH = 1, BUMP = 0.55, OUT = 1.5;
+const FADE = 0.35, CRASH = 1, BUMP = 0.7;
 
 export function createRide(count) {
   const state = { phase: 'up', y: 0, floor: 0, card: 0, t: 0 };
@@ -28,8 +28,7 @@ export function createRide(count) {
         const k = Math.min(1, state.t / crash);
         state.y = from * (1 - k * k); state.floor = Math.min(count - 1, Math.floor(state.y));
         if (k >= 1) { state.y = 0; go('bump'); }
-      } else if (state.phase === 'bump' && state.t >= BUMP) go('out');
-      else if (state.phase === 'out' && state.t >= OUT) go('done');
+      } else if (state.phase === 'bump' && state.t >= BUMP) go('done');
     },
   };
 }
