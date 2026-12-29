@@ -45,6 +45,7 @@ export const ABOUT = {
 // Only facts read from the deploys are filled in; everything else waits for your words.
 export const CASES = {
   nestora: {
+    title: 'House layouts that pass all five code checks first time, 97.6% of the time on 500 synthetic briefs',
     role: 'Solo: product, design and build',
     ai: 'gpt-oss-120b on Groq reads the brief; a CP-SAT solver and rule checks do the rest',
     metric: '97.6% of layouts pass all five code checks first time (500 synthetic briefs)',
@@ -60,6 +61,7 @@ export const CASES = {
     next: 'Run the 50-design architect review the pilot gate needs. Then train a ranker on which of two layouts architects prefer, and ship it only if it agrees with them more than 70% of the time.',
   },
   overtone: {
+    title: 'Synced Spotify lyrics in an app under 2 MB',
     role: 'Solo: product, design and build',
     ai: 'No model; machine translation for lyrics',
     metric: null,
@@ -75,6 +77,7 @@ export const CASES = {
     next: null,
   },
   ledger: {
+    title: 'A family’s money questions, answered only from their own numbers',
     role: 'Solo: product, design and build',
     ai: 'gpt-oss-120b on Groq, answering only from the family’s own rows',
     metric: null,
@@ -90,6 +93,7 @@ export const CASES = {
     next: null,
   },
   oneread: {
+    title: 'Every news story in three bullets, checked for new ones every 15 minutes',
     role: 'Solo: product, design and build',
     ai: 'Llama 3.1 8B on Groq writes three-bullet summaries',
     metric: null,
@@ -105,6 +109,7 @@ export const CASES = {
     next: null,
   },
   myoutfits: {
+    title: 'Outfit ideas from the clothes you already own, each with a reason',
     role: 'Solo: product, design and build',
     ai: 'None yet; tagging and try-on are mock-ups',
     metric: null,
@@ -135,7 +140,7 @@ export const SECTIONS = [
 ];
 
 // What the lift passes on the way up, one entry a floor (at most 18 words each). The roof shows
-// the case study's status, the link and the full write-up. Towers without floors open the page instead.
+// the result, the link and the full write-up. Towers without floors open the page instead.
 export const FLOORS = {
   nestora: [
     { title: 'The brief', text: 'A Mumbai family needed a loose house brief turned into rooms that fit and pass building codes.', art: 'misfit' },
@@ -144,5 +149,35 @@ export const FLOORS = {
     { title: 'The key decision', text: 'A wrong number in a house is unsafe. AI only reads words; a solver and rules set sizes.', art: 'reader' },
     { title: 'How it works', text: 'Fourteen calculation services and five checks run behind one 3D house you can view from every side.', art: 'bench' },
     { title: 'What happened', text: '97.6% of layouts passed every check first time, on 500 synthetic briefs. Only 69.2% were feasible.', art: 'stack' },
+  ],
+  ledger: [
+    { title: 'The brief', text: 'My family needed spending, loans, budgets, goals and net worth in one place, in rupees.', art: 'papers' },
+    { title: 'Who it is for', text: 'My own family, on an April-to-March year, with education loans still in moratorium.', art: 'year' },
+    { title: 'What I did', text: 'All of it: product, design and build, from the money tabs to Ask AI.', art: 'tabs' },
+    { title: 'The key decision', text: 'Ask AI uses only our own rows. Code works out every total; the model says what’s missing.', art: 'rows' },
+    { title: 'How it works', text: 'Every table has row-level security, and the model key never reaches the browser.', art: 'lock' },
+    { title: 'What happened', text: 'My family uses it privately. Sign-in is invite-only, so there is no public link to try.', art: 'home' },
+  ],
+  oneread: [
+    { title: 'The brief', text: 'Make a full set of news feeds quick to get through, with summaries true to each story.', art: 'pile' },
+    { title: 'How it works', text: 'It picks up new stories every 15 minutes. Fetching is a scheduled job with no AI.', art: 'clock' },
+    { title: 'What I did', text: 'All of it: product, design and build, as a web app on Supabase.', art: 'deskart' },
+    { title: 'The key decision', text: 'AI gets one narrow job: three bullets a story, each under 18 words, with no new facts.', art: 'bullets' },
+    { title: 'What happened', text: 'It is live. Readers’ AI keys still sit in the browser; moving them comes before wider use.', art: 'key' },
+  ],
+  overtone: [
+    { title: 'The brief', text: 'Show the words of whatever is playing on Spotify, without taking over the screen.', art: 'overlay' },
+    { title: 'What it adds', text: 'English translations, and Hindi songs written in Roman letters.', art: 'letters' },
+    { title: 'What I did', text: 'All of it: product, design and build. There is no AI model in it, on purpose.', art: 'nomodel' },
+    { title: 'The key decision', text: 'Neutralinojs and small C# helpers, not Electron. Under 2 MB instead of 150 to 300, but Windows only.', art: 'scale' },
+    { title: 'How it works', text: 'It tries four lyric sources in your order, and you can nudge the sync for each song.', art: 'sources' },
+    { title: 'What happened', text: 'Released on GitHub under the MIT licence, so anyone can download it or change it.', art: 'release' },
+  ],
+  myoutfits: [
+    { title: 'The brief', text: 'Suggest outfits from clothes you already own, by colour and season, with the closet on your phone.', art: 'closet' },
+    { title: 'What I did', text: 'All of it: product, design and build, as a React Native app with an outfit calendar.', art: 'phoneart' },
+    { title: 'The key decision', text: 'Colour rules before a model: a 60-30-10 split and your season palette, so every suggestion has a reason.', art: 'wheel' },
+    { title: 'How it works', text: 'Personal data and photo paths are encrypted and kept on the phone.', art: 'locker' },
+    { title: 'What happened', text: 'A working prototype on the web. Auto-tagging and virtual try-on show sample results for now.', art: 'mock' },
   ],
 };

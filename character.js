@@ -109,7 +109,7 @@ export function makeCrowd(world, n, rnd) {
     const k = [-2, -1, 1, 2, 0, -3, 3][i % 7];
     const side = rnd() < 0.5 ? -1 : 1;
     const x = k * 13 + side * 2.4;
-    const zMin = k === 0 ? -40 : -84, zMax = 72;
+    const zMin = k === 0 ? 50 : -84, zMax = 72;
     const p = { w, x, z: zMin + rnd() * (zMax - zMin), dir: rnd() < 0.5 ? 1 : -1, zMin, zMax, v: 0.9 + rnd() * 0.5, pause: 0 };
     w.root.position.set(x, 0, p.z);
     world.scene.add(w.root);

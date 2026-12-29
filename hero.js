@@ -43,7 +43,7 @@ export function makeHero(world) {
     shirt: '#fbfaf7', fold: '#c3c7ce', denim: '#a5c1e0', seam: '#7393b8', metal: '#7d848f',
     jeans: '#587fae', jeansSeam: '#40618a', shoe: '#f2f3f5', shoePanel: '#b4b9c1', sole: '#8f959e', watch: '#1b1b22', face: '#8fd3ff', ink: '#2a3a63',
   };
-  const CU = world.crispU || { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: { value: new THREE.Vector3() } };
+  const CU = { tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uOcc: { value: 0 }, uCam: world.light?.uCam || { value: new THREE.Vector3() } };
   const mats = new Map();
   const paint = (color, gloss = GLOSS, glow = 0) => {
     const k = color + gloss + glow;
@@ -103,7 +103,6 @@ export function makeHero(world) {
 
   const root = new THREE.Group();
   const body = group(root);
-  if (world.crisp) world.crisp.push(body);
 
   // legs: straight jeans over sneakers
   const foot = 0.046, hipY = THIGH + SHIN + foot;

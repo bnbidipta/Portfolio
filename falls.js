@@ -1,7 +1,10 @@
-// The waterfall garden at the far end of the park: cracked rock, a moving fall, a still pool that mirrors
+// The waterfall garden in the middle of the city: cracked rock, a moving fall, a still pool that mirrors
 // what is above it, a railed deck, lanterns, two branching trees, ferns and vines. It draws with world.js's
 // own light, haze, shadow and paint, so it belongs to the same picture at every hour.
-export const inGarden = (x, z) => Math.abs(x) < 9 && z < -65 && z > -86;
+// It was laid out around z = -75; SHIFT is how far the whole thing has been moved since.
+export const PARK = { z0: 8, z1: 48 }, SHIFT = 96, GARDEN_Z = SHIFT - 75;
+export const inGarden = (x, z) => Math.abs(x) < 9 && z < SHIFT - 65 && z > SHIFT - 86;
+const G = (z) => (z + SHIFT).toFixed(2);
 
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
@@ -34,8 +37,14 @@ void main(){
 #endif
  vUv=uv; vLP=position; vN=normalize(mat3(m)*normal); vec4 wp=m*vec4(position,1.);
  float gust=.5+.5*sin(uTime*.8+m[3].x*.06+m[3].z*.05);
- wp.xz+=(vec2(.10,.04)*gust+.03*vec2(sin(uTime*2.1+wp.x*3.),cos(uTime*1.8+wp.z*3.)))*uSway*uv.y;
- vWP=wp.xyz; wp.y*=rise(vec2(0.,-75.)); gl_Position=projectionMatrix*viewMatrix*wp;
+ wp.xz+=(vec2(.10,.04)*gust+.03*vec2(sin(uTime*2.1+wp.x*3.),cos(uTime*1.8+wp.z*3.)))*abs(uSway)*(uSway<0.?1.-uv.y:uv.y); // a vine is held at the top
+ vWP=wp.xyz;
+#ifdef USE_INSTANCING
+ wp.y*=rise(m[3].xz);
+#else
+ wp.y*=rise(vec2(0.,${G(-75)}));
+#endif
+ gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 
 // uKind: 0 rock with moss, 1 planed wood, 2 bark with moss, 3 fern frond, 4 vine
@@ -47,7 +56,7 @@ void main(){
   float bed=noise(vec2(vWP.x*.35+vWP.z*.2,vWP.y*2.6)), crack=abs(noise(vWP.xy*vec2(1.5,1.1)+vWP.z)-.5);
   col=mix(vec3(.36,.33,.34),vec3(.68,.60,.52),bed)*(.8+.35*fine)*mix(.45,1.,smoothstep(.0,.05,crack));
   float moss=smoothstep(.35,.75,N.y*.8+g*.55); col=mix(col,mix(vec3(.23,.38,.15),vec3(.50,.62,.22),fine),moss*.85);
-  col*=1.-.35*smoothstep(2.6,1.2,abs(vWP.x))*step(-80.5,vWP.z); // wet beside the fall
+  col*=1.-.35*smoothstep(2.6,1.2,abs(vWP.x))*step(${G(-80.5)},vWP.z)*step(abs(vWP.x),2.6); // wet beside the fall
  } else if(uKind<1.5){
   vec2 q=vec2(vLP.x,vLP.z)+vWP.y; float ring=fract(noise(vec2(vWP.x*.9,vWP.z*9.))*5.+vWP.z*2.);
   col=mix(vec3(.40,.25,.15),vec3(.70,.48,.29),ring*.55+fine*.35); q*=0.;
@@ -64,8 +73,8 @@ void main(){
  }
  float d=uKind>2.5?.75:max(dot(N,uLight),0.);
  col*=mix(vec3(.78+.42*d)*uTint,vec3(.20,.25,.46)+.18*d,uNight)*sunlit(vWP,uKind>2.5?vec3(0.,1.,0.):N);
- float lamp=0.; for(int i=0;i<4;i++){ vec3 L=vec3(-3.3+float(i)*2.2,1.05,-69.9)-vWP; lamp+=1./(1.+dot(L,L)*1.6); }
- col+=col*vec3(4.2,2.5,.9)*lamp*smoothstep(.1,.7,uNight);
+ float lamp=0.; for(int i=0;i<4;i++){ vec3 L=vec3(-3.3+float(i)*2.2,1.05,${G(-69.9)})-vWP; lamp+=1./(1.+dot(L,L)*1.6); }
+ col+=(col+.04)*vec3(7.,4.2,1.5)*lamp*smoothstep(.1,.7,uNight);
  gl_FragColor=vec4(fogIt(col,vWP),1.); gl_FragColor.a=1.-gInk*uMask;
 }`;
 
@@ -75,7 +84,7 @@ const POOL_FS = (glsl) => /* glsl */`uniform float uTime; uniform vec3 uSky[4]; 
 ${glsl}
 vec2 bump(vec2 p){return vec2(noise(p+vec2(.5,0.))-noise(p-vec2(.5,0.)),noise(p+vec2(0.,.5))-noise(p-vec2(0.,.5)));}
 void main(){
- vec2 p=vWP.xz-vec2(0.,-78.2); float r=length(p); vec2 out1=p/max(r,.3);
+ vec2 p=vWP.xz-vec2(0.,${G(-78.2)}); float r=length(p); vec2 out1=p/max(r,.3);
  vec2 flow=(out1+vec2(-out1.y,out1.x)*sign(p.x)*.7*smoothstep(2.,6.,r))*mix(1.5,.25,smoothstep(.5,6.,r));
  float a=fract(uTime*.45), b=fract(uTime*.45+.5), w=abs(a*2.-1.);
  vec2 n=mix(bump(p*2.6-flow*a),bump(p*2.6-flow*b+4.7),w)*mix(1.2,.28,smoothstep(1.,5.5,r));
@@ -101,12 +110,14 @@ void main(){
  gl_FragColor=vec4(fogIt(col,vWP),1.); gl_FragColor.a=1.-gInk*uMask;
 }`;
 
-export function addFalls({ THREE, scene, paint, inkFor, R, U, sky, glsl, rise, defines, low, cast, leaf, colliders, glow }) {
+export function addFalls({ THREE, scene, paint, inkFor, R, U, sky, glsl, rise, defines, low, cast, leaf, colliders, glow, walls, street }) {
+  const garden = new THREE.Group(); garden.position.z = SHIFT; scene.add(garden);
+  const solid = (...list) => { for (const [a, b, c, d, h] of list) colliders.push([a, b, c + SHIFT, d + SHIFT, h]); };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const mat = (kind, side = THREE.FrontSide, sway = 0) => new THREE.ShaderMaterial({ uniforms: { ...U, uKind: { value: kind }, uSway: { value: sway } }, vertexShader: VS(rise), fragmentShader: FS(glsl), defines, side });
   const water = (fs, side = THREE.FrontSide) => new THREE.ShaderMaterial({ uniforms: { ...U, uSky: { value: sky }, uSway: { value: 0 } }, vertexShader: VS(rise), fragmentShader: fs(glsl), defines, side });
-  const put = (o, shadow = true) => { o.frustumCulled = false; scene.add(o); if (shadow) cast(o); return o; };
-  const many = (geo, m, list, shadow = true) => { const o = new THREE.InstancedMesh(geo, m, list.length); list.forEach((f, i) => o.setMatrixAt(i, f(M))); return put(o, shadow); };
+  const put = (o, shadow = true, into = garden) => { o.frustumCulled = false; into.add(o); if (shadow) cast(o); return o; };
+  const many = (geo, m, list, shadow = true, into = garden) => { const o = new THREE.InstancedMesh(geo, m, list.length); list.forEach((f, i) => o.setMatrixAt(i, f(M))); return put(o, shadow, into); };
   const at = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => (m) => m.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz));
   const rock = mat(0), wood = mat(1), box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 
@@ -122,11 +133,12 @@ export function addFalls({ THREE, scene, paint, inkFor, R, U, sky, glsl, rise, d
   }
   cliff.computeVertexNormals();
   put(new THREE.Mesh(cliff, rock));
-  colliders.push([-8.4, 8.4, -86, -79.3, 5.5]);
+  const back = cliff.clone().translate(0, 0, 80).rotateY(Math.PI).scale(1, 1, 0.3).translate(0, 0, -85.4); put(new THREE.Mesh(back, rock)); // the far side, seen from the street behind
+  solid([-8.4, 8.4, -86.4, -79.3, 5.5]);
 
   // the pool, its rim of stones, and the fall
   const pool = put(new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), water(POOL_FS)), false); pool.scale.set(5.4, 1, 4.4); pool.position.set(0, 0.035, -75);
-  colliders.push([-3.6, 3.6, -79.4, -70.4, 0.3], [-5.4, 5.4, -78, -72.2, 0.3]);
+  solid([-3.6, 3.6, -79.4, -70.4, 0.3], [-5.4, 5.4, -78, -72.2, 0.3]);
   const stone = new THREE.IcosahedronGeometry(1, 2), sp = stone.attributes.position;
   for (let i = 0; i < sp.count; i++) { const k = 0.78 + 0.4 * noise(sp.getX(i) * 2.2 + 5, sp.getY(i) * 2.2 + sp.getZ(i) * 1.7); sp.setXYZ(i, sp.getX(i) * k, sp.getY(i) * k * 0.7, sp.getZ(i) * k); }
   stone.computeVertexNormals();
@@ -141,28 +153,29 @@ export function addFalls({ THREE, scene, paint, inkFor, R, U, sky, glsl, rise, d
   const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mg.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
   put(new THREE.Points(mg, new THREE.ShaderMaterial({
     uniforms: { uTime: U.uTime, uTint: U.uTint, uNight: U.uNight, uBare: U.uBare, uScale: glow.uniforms.uScale }, transparent: true, depthWrite: false,
-    vertexShader: 'attribute float aPhase; uniform float uTime; uniform float uScale; varying float vA; void main(){ float t=fract(uTime*.16+aPhase); vec3 p=position; float s=step(.72,aPhase); p.y+=mix(t*2.4,1.5*t*(1.-t)*4.*.5,s); p.x+=sin(uTime*.4+aPhase*20.)*.3*t+(aPhase-.86)*9.*t*s; p.z+=t*mix(1.4,1.1,s); vA=(1.-t)*smoothstep(0.,.12,t)*mix(.20,.7,s); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=uScale*mix(1.1+t*1.6,.07,s)/max(-q.z,.3); }',
+    vertexShader: 'attribute float aPhase; uniform float uTime; uniform float uScale; varying float vA; void main(){ float t=fract(uTime*.16+aPhase); vec3 p=position; float s=step(.72,aPhase); p.y+=mix(t*2.4,1.5*t*(1.-t)*4.*.5,s); p.x+=sin(uTime*.4+aPhase*20.)*.3*t+(aPhase-.86)*9.*t*s; p.z+=t*mix(1.4,1.1,s); vA=(1.-t)*smoothstep(0.,.12,t)*mix(.20,.7,s); vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=uScale*mix(1.1+t*1.6,.07,s)/max(-q.z,.3); }',
     fragmentShader: 'uniform vec3 uTint; uniform float uNight; uniform float uBare; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(mix(uTint,vec3(.50,.60,.85),uNight),smoothstep(1.,0.,d)*vA*(1.-uBare)); }',
   })), false);
 
   // the deck, its railing, and lanterns that come on at dusk
   many(box, wood, Array.from({ length: 9 }, (_, i) => at(0, 0, -69.95 + i * 0.36, 7.4, 0.05, 0.33)));
   const rails = []; for (const y of [0.42, 0.78]) rails.push(at(0, y, -70.1, 7.4, 0.08, 0.1)); for (let i = 0; i <= 18; i++) rails.push(at(-3.7 + i * 7.4 / 18, 0, -70.1, i % 3 ? 0.06 : 0.12, i % 3 ? 0.78 : 0.95, i % 3 ? 0.06 : 0.12));
-  for (const s of [-1, 1]) { rails.push(at(s * 3.66, 0.78, -69.5, 0.1, 0.08, 1.3), at(s * 3.66, 0.42, -69.5, 0.1, 0.08, 1.3), at(s * 3.66, 0, -68.85, 0.12, 0.95, 0.12)); colliders.push([s * 3.66 - 0.06, s * 3.66 + 0.06, -70.1, -68.8, 0.95]); }
-  many(box, wood, rails); colliders.push([-3.7, 3.7, -70.3, -70, 0.95]);
+  for (const s of [-1, 1]) { rails.push(at(s * 3.66, 0.78, -69.5, 0.1, 0.08, 1.3), at(s * 3.66, 0.42, -69.5, 0.1, 0.08, 1.3), at(s * 3.66, 0, -68.85, 0.12, 0.95, 0.12)); solid([s * 3.66 - 0.06, s * 3.66 + 0.06, -70.1, -68.8, 0.95]); }
+  many(box, wood, rails); solid([-3.7, 3.7, -70.3, -70, 0.95]);
   const lx = [-3.3, -1.1, 1.1, 3.3];
   many(box, paint('#ffc766', { glow: 1.5, dab: 3 }), lx.map((x) => at(x, 0.93, -70.1, 0.17, 0.24, 0.17)), false);
   many(new THREE.ConeGeometry(0.2, 0.14, 4).rotateY(Math.PI / 4), paint('#2b2e38'), lx.map((x) => at(x, 1.24, -70.1, 1, 1, 1)));
 
   // two trees, every branch splitting again
-  const limb = new THREE.CylinderGeometry(0.62, 1, 1, 7).translate(0, 0.5, 0), limbs = [], leaves = [];
+  const limb = new THREE.CylinderGeometry(0.62, 1, 1, low ? 5 : 7).translate(0, 0.5, 0), limbs = [], leaves = [], bark = mat(2);
+  const branch = (list, t, x, z, s) => { for (const [a, b, r] of t.limbs) list.push((m) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); return m.compose(V.set(x + a[0] * s, a[1] * s, z + a[2] * s), Q.setFromUnitVectors(UP, d.normalize()), S.set(r * s, L * s * 1.04, r * s)); }); };
   for (const [x, z, s] of [[-7.3, -69.2, 1.15], [7.4, -70.2, 1]]) {
     const t = growTree(R, low ? 4 : 5);
-    for (const [a, b, r] of t.limbs) limbs.push((m) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); return m.compose(V.set(x + a[0] * s, a[1] * s, z + a[2] * s), Q.setFromUnitVectors(UP, d.normalize()), S.set(r * s, L * s * 1.04, r * s)); });
+    branch(limbs, t, x, z, s);
     for (const p of t.tips) for (let i = 0; i < 3; i++) leaves.push(at(x + (p[0] + (R() - 0.5) * 0.5) * s, (p[1] + (R() - 0.3) * 0.4) * s, z + (p[2] + (R() - 0.5) * 0.5) * s, 0.75, 0.75, 0.75, R() * 6, R() * 6, R() * 6));
-    colliders.push([x - 0.2, x + 0.2, z - 0.2, z + 0.2, 3]);
+    solid([x - 0.2, x + 0.2, z - 0.2, z + 0.2, 3]);
   }
-  many(limb, mat(2), limbs); many(new THREE.PlaneGeometry(1, 1), leaf(0), leaves, false);
+  many(limb, bark, limbs); many(new THREE.PlaneGeometry(1, 1), leaf(0), leaves, false);
 
   // ferns by the water, vines over the rock
   const frond = new THREE.PlaneGeometry(0.34, 1, 2, 6), fr = frond.attributes.position;
@@ -175,5 +188,19 @@ export function addFalls({ THREE, scene, paint, inkFor, R, U, sky, glsl, rise, d
   }
   many(frond, mat(3, THREE.DoubleSide, 0.5), ferns, false);
   const vines = []; for (let i = 0; i < (low ? 12 : 26); i++) { const s = i % 2 ? 1 : -1, x = s * (1.6 + R() * 5), h = 1.4 + R() * 2.2; vines.push(at(x, 5 - Math.pow(Math.abs(x) / 8.4, 3) * 3.2 - h / 2 + 0.3, -78.75 - Math.abs(x) * 0.05, 0.55, h, 1, 0, (R() - 0.5) * 0.7, 0)); }
-  many(new THREE.PlaneGeometry(1, 1, 1, 8), mat(4, THREE.DoubleSide, 0.35), vines, false);
+  const vineG = new THREE.PlaneGeometry(1, 1, 1, 8), vineM = mat(4, THREE.DoubleSide, -0.35); many(vineG, vineM, vines, false);
+
+  // the same materials out in the streets: branching trees, vines on the walls, ferns at the kerb, rocks along the quay
+  const limbs2 = []; for (const [x, , z, s] of street) branch(limbs2, growTree(R, low ? 2 : 3), x, z, s * 0.86);
+  many(limb, bark, limbs2, !low, scene);
+  const ivy = [], under = [];
+  for (const [x, z, w, h, d] of walls) {
+    const mid = Math.round(x / 13 - 0.5) * 13 + 6.5, s = x < mid ? -1 : 1, wx = x + s * w / 2;
+    if (h < 4 || Math.abs(wx - (mid + s * 3.6)) > 0.8 || R() < (low ? 0.8 : 0.55)) continue; // only walls that face an avenue
+    const side = R() < 0.5 ? -1 : 1, top = Math.min(h - 0.1, 3.4 + R() * 6), n = 3 + Math.floor(R() * 3);
+    for (let i = 0; i < n; i++) { const L = (top - 1.7) * (0.45 + R() * 0.55); ivy.push(at(wx + s * (0.04 + i * 0.012), top - L / 2, z + side * (d / 2 - 0.3 - i * 0.24), 0.62, L, 1, 0, s * Math.PI / 2, 0)); }
+  }
+  for (const [x, , z] of street) if (R() < 0.6) for (let k = 0; k < 6; k++) under.push(at(x, 0, z, 0.42, 0.42, 0.42, 0, k * 1.05 + R(), 0));
+  many(vineG, vineM, ivy, false, scene); many(frond, mat(3, THREE.DoubleSide, 0.4), under, false, scene);
+  many(stone, rock, Array.from({ length: low ? 40 : 110 }, (_, i) => { const s = 0.3 + R() * 0.8; return at((i % 2 ? 1 : -1) * (44.2 + R() * 1.3), -0.12, -88 + R() * 168, s, s * 0.8, s * 1.2, 0, R() * 6, 0); }), !low, scene);
 }

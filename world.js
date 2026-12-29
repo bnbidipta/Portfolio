@@ -1,10 +1,10 @@
 // Painted city world: builds the scene, shaders and per-frame update.
 // Everything painterly is made in code; no images are loaded.
-import * as THREE from 'three';
+import * as THREE from './vendor/three-0.160.0.module.min.js';
 
 import { PROJECTS } from './projects.js';
 import { addDetails } from './details.js';
-import { addFalls, inGarden } from './falls.js';
+import { addFalls, inGarden, PARK, SHIFT } from './falls.js';
 import { light as lightAt, hourOf } from './daylight.js';
 export { PROJECTS };
 
@@ -45,7 +45,7 @@ float dabsAt(vec2 q, float lod){
  }
  float shade=under*.55, edge=.7; gTone=.5;
  if(best>=0.){
-  float bristle=noise(vec2(bv*7.+bh*13.,bu*1.1+bh*5.));
+  float bristle=.5+.20*sin(bv*15.+bh*51.+bu*1.3)+.09*sin(bv*29.+bh*23.-bu*2.1);
   float dry=smoothstep(.45,1.,bu*.5+.5)*.9;
   float cov=bc*smoothstep(-.10,.10,bristle+.12-dry*.8);
   shade=mix(under*.55,bh+(bristle-.5)*.45+bu*.08,cov);
@@ -123,7 +123,7 @@ float sunlit(vec3 wp, vec3 N){
 // buildings grow out of the paper, nearest the plaza first; uFlat: 1 = flat, 0 = standing
 const RISE = /* glsl */`
 uniform float uFlat;
-float rise(vec2 p){ if(uFlat<=0.) return 1.; float d=clamp(length(p-vec2(0.,92.))/190.,0.,1.); float k=clamp((1.-uFlat)*1.7-d*.7,0.,1.); return k<=0.?-.05:k*k*(3.-2.*k); }
+float rise(vec2 p){ if(uFlat<=0.) return 1.; float d=clamp(length(p-vec2(0.,92.))/190.,0.,1.); float k=clamp((1.-uFlat)*1.7-d*.7,0.,1.); return k<=0.?-.6:k*k*(3.-2.*k); }
 `;
 
 const BUILD_VS = /* glsl */`${RISE}
@@ -150,7 +150,7 @@ void main(){
 }`;
 
 const BUILD_FS = /* glsl */`
-uniform float uHover; uniform float uLit; uniform float uTime; uniform vec3 uCenter; uniform float uDoor;
+uniform float uHover; uniform float uLit; uniform float uTime; uniform vec3 uCenter; uniform float uDoor; uniform vec3 uSky[4];
 varying vec3 vWP; varying vec3 vN; varying vec3 vCol; varying float vSeed; varying float vTop;
 ${NOISE}${FOG}${SUN}
 void main(){
@@ -163,13 +163,18 @@ void main(){
  float diff=max(dot(N,uLight),0.);
  float band=floor(diff*3.+.5)/3.;
  float ev=smoothstep(.12,.55,uNight); // when the lights come on
- vec3 col=mix(vCol*.72+vec3(.47,.43,.36),vCol,uNight)*mix(1.04+.44*band,.5+.6*band,uNight)*uTint*sunlit(vWP,N);
+ vec3 col=mix(vCol*1.02+vec3(.27,.24,.19),vCol,uNight)*mix(1.04+.44*band,.5+.6*band,uNight)*uTint*sunlit(vWP,N);
  vec2 dr=vec2(0.,.34+.5*band); // the pencil version: line, brightness
- col*= .7+.6*dab; col*=.74+.26*edge; col=tone(col,.7);
+ col*= .80+.42*dab; col*=.80+.20*edge; col=tone(col,.45);
  col=mix(col,mix(vec3(.90,.88,.82)*uTint,vec3(.55,.66,.86),uNight),roof*.28);
- { float cl=1.-smoothstep(9.,26.,length(vWP-uCam)); // bricks, drawn in the shader, only where you could see them
-  if(cl>0.&&roof<.5){ vec2 bk=vec2(fc.x*3.2,vWP.y*9.); bk.x+=.5*mod(floor(bk.y),2.); vec2 bf=abs(fract(bk)-.5); col*=1.-cl*.16*max(smoothstep(.45,.49,bf.x),smoothstep(.38,.46,bf.y))+cl*.10*(hash(floor(bk))-.5); } }
- vec3 sheen=mix(vec3(.24,.38,.52),vec3(.52,.70,.82),hash(floor(fc*.8)+vSeed))*uTint*(.85+.25*dab);
+ { float cl=1.-smoothstep(6.,18.,length(vWP-uCam)); // bricks, drawn in the shader, only where you could see them
+  if(cl>0.&&roof<.5){ vec2 bk=vec2(fc.x*3.2,vWP.y*9.); bk.x+=.5*mod(floor(bk.y),2.); vec2 bo=fract(bk)-.5, bf=abs(bo); col*=1.-cl*.16*max(smoothstep(.45,.49,bf.x),smoothstep(.38,.46,bf.y))+cl*.10*(hash(floor(bk))-.5);
+   col*=1.+cl*.16*(smoothstep(.22,.38,bo.y)*step(bo.y,.42)-smoothstep(-.22,-.38,bo.y)*step(-.42,bo.y)); } // each brick stands proud: lit above, shaded below
+  if(roof<.5){ float run=noise(vec2(fc.x*3.1,vWP.y*.16+vSeed*9.)); col*=1.-.20*smoothstep(.55,.85,run)*smoothstep(7.,0.,vTop-vWP.y); // rain streaks under the cornice
+   col=mix(col,vec3(.30,.42,.20)*uTint*mix(1.,.4,uNight),smoothstep(.55,.8,noise(fc*vec2(1.6,2.2)+vSeed*5.))*smoothstep(1.3,.1,vWP.y)*.55); } } // moss at the foot
+ vec3 GV=normalize(vWP-uCam), GR=reflect(GV,normalize(N+(vec3(hash(floor(fc*.8)+vSeed),hash(floor(fc*.8)+vSeed+4.),.5)-.5)*.06)); // each pane sits at its own slight angle
+ vec3 sheen=mix(mix(uFog,vec3(.42,.44,.46)*uTint,.55),mix(uSky[2],uSky[1],smoothstep(.2,.8,GR.y)),smoothstep(-.05,.18,GR.y));
+ sheen=mix(sheen,vec3(.97,.96,.93)*uTint,smoothstep(.5,.7,noise(GR.xz/max(GR.y+.35,.2)*2.2+uTime*.02))*step(0.,GR.y)*.55)*(.62+.38*pow(1.-abs(dot(GV,N)),2.))+uTint*vec3(1.,.9,.66)*pow(max(dot(GR,uLight),0.),60.)*.9*(1.-uNight);
  col*=mix(.72,1.,smoothstep(0.,9.,vWP.y));
  if(roof<.5){
   // cornice at the top of each block
@@ -180,7 +185,11 @@ void main(){
    float glass=step(.1,sf)*step(sf,.9)*step(.16+.05*noise(fc*9.),vWP.y)*step(vWP.y,1.26+.05*noise(fc*8.+2.));
    float shopLit=step(.22,hash(vec2(sid,floor(vSeed*53.+.5))));
    vec3 shop=mix(vec3(.98,.66,.26),vec3(1.,.90,.58),hash(vec2(sid,2.)))*(.8+.25*dab);
-   col=mix(col*.78,mix(mix(sheen,col*.32,uNight),shop,shopLit*mix(.35,1.,ev)),glass);
+   { float sn=1.-smoothstep(14.,40.,length(vWP-uCam)), par=dot(GV,vec3(-N.z,0.,N.x))*.35; float gx=(sf+par*.4)*9., it=floor(gx), tall=.30+.34*hash(vec2(it+sid*7.,3.)), sh=step(.62,vWP.y)*.46; // things on two shelves
+     float obj=step(vWP.y-.18-sh,tall*.75)*step(.14,fract(gx))*step(.25,hash(vec2(it,sid+sh)));
+     vec3 oc=.52+.28*cos(6.283*(hash(vec2(it+sh*9.,sid))+vec3(0.,.33,.6))); vec3 inside=mix(mix(vec3(.30,.25,.22),shop*.8,ev),oc*mix(uTint,vec3(.9,.7,.45),uNight),obj); inside=mix(inside,vec3(.42,.28,.18),step(abs(vWP.y-.64),.02));
+     shop=mix(shop,inside,.85*sn+.0); shop=mix(shop,sheen,(1.-uNight)*.30); }
+   col=mix(col*.78,mix(mix(sheen,col*.32,uNight),shop,shopLit*mix(.8,1.,ev)),glass);
    float frame=glass*(step(sf,.13)+step(.87,sf));
    col=mix(col,vec3(.08,.07,.1),frame*.6);
    dr.x=max(glass*(step(sf,.14)+step(.86,sf)+step(vWP.y,.24)+step(1.2,vWP.y)),step(abs(vWP.y-1.6),.04)); dr.y=mix(dr.y,.38,glass);
@@ -192,12 +201,17 @@ void main(){
    col+=vec3(.30,.18,.04)*shopLit*(1.-glass)*smoothstep(1.4,0.,vWP.y)*.35*ev;
   } else {
    vec2 wc=vec2(fc.x*.85,(vWP.y-1.9)*.6); vec2 id=floor(wc); vec2 fr=fract(wc);
-   fr+=(vec2(noise(wc*vec2(7.,11.)),noise(wc*vec2(9.,6.)+3.7))-.5)*.09;
+   fr+=(vec2(noise(wc*vec2(7.,11.)),noise(wc*vec2(9.,6.)+3.7))-.5)*.014;
    float win=step(.2,fr.x)*step(fr.x,.8)*step(.16,fr.y)*step(fr.y,.74)*step(1.9,vWP.y)*step(vWP.y,vTop-.45);
    float lit=step(1.-uLit, hash(id+floor(vSeed*97.+.5)));
    float flick=.9+.1*sin(uTime*.7+hash(id)*40.);
    vec3 wcol=mix(vec3(.96,.70,.22),vec3(1.,.93,.58),hash(id+1.3))*flick*(.86+.24*dab);
    vec3 dark=mix(sheen,col*.42,uNight); lit*=ev;
+   { float wn=1.-smoothstep(16.,48.,length(vWP-uCam)); vec2 in1=vec2(min(fr.x-.2,.8-fr.x),min(fr.y-.16,.74-fr.y));
+     float sash=max(step(abs(fr.x-.5),.022),step(abs(fr.y-.47),.018)); sash=max(sash,step(min(in1.x,in1.y),.032));
+     vec3 blind=mix(vec3(.86,.80,.68),vCol+.25,hash(id+8.))*uTint; float drop=step(.74-.5*hash(id+4.)*step(.55,hash(id+6.)),fr.y); // some blinds are down
+     dark=mix(dark,blind*mix(.8,.3,uNight),drop*.75); dark=mix(dark,vec3(.93,.90,.83)*uTint*mix(.86,.3,uNight),sash*wn*.8);
+     dark*=1.-wn*.45*smoothstep(.10,.0,.74-fr.y)-wn*.25*smoothstep(.06,.0,uLight.z*N.x>0.?fr.x-.2:.8-fr.x); wcol*=1.-sash*wn*.55; }
    col=mix(col, mix(dark,wcol,lit), win);
    // sill under each window and a soft glow from the lit ones
    col=mix(col,col*1.25,step(.08,fr.y)*step(fr.y,.16)*step(.18,fr.x)*step(fr.x,.82)*(1.-win));
@@ -245,8 +259,10 @@ void main(){gl_FragColor=vec4(fogAs(uInk,vWP,LEAD),1.); gl_FragColor.a=1.-gInk*u
 
 const GROUND_VS = /* glsl */`
 varying vec3 vWP;
-void main(){vec4 wp=modelMatrix*vec4(position,1.);vWP=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`;
+uniform float uFlat; void main(){vec4 wp=modelMatrix*vec4(position,1.);wp.y+=.3*smoothstep(.0,.4,uFlat);vWP=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`;
 const GROUND_FS = /* glsl */`
+#define PZ0 ${PARK.z0.toFixed(1)}
+#define PZ1 ${PARK.z1.toFixed(1)}
 uniform float uTime; uniform vec3 uSky[4]; uniform sampler2D uMirror; uniform mat4 uMirrorM; uniform float uMirrorOn; varying vec3 vWP;
 ${NOISE}${FOG}${SUN}
 vec3 day(vec3 a, vec3 b, float k, vec3 n){return mix(mix(a,b,k)*uTint,n,uNight);} // by day a..b, by night n
@@ -266,7 +282,7 @@ void main(){
  float sz=abs(mod(p.y+4.,8.)-4.);
  float aveR=1.-step(1.6,ax), stR=1.-step(1.0,sz);
  float aveW=1.-step(2.9,ax), stW=1.-step(2.2,sz);
- float park=step(abs(p.x),11.5)*step(-84.,p.y)*step(p.y,-48.), plaza=step(76.6,p.y);
+ float park=step(abs(p.x),11.5)*step(PZ0,p.y)*step(p.y,PZ1), plaza=step(76.6,p.y);
  // which way the brush runs here. The stroke itself is worked out once, below: it is the costly part,
  // and one call builds many times faster than one a surface.
  vec2 bq; float bl=0.;
@@ -277,7 +293,7 @@ void main(){
  else if(stR>.5){ bq=vec2(p.x*.7,p.y*2.6); bl=LD(.7,2.6); }
  else if(aveW>.5&&stW<.5){ bq=vec2(p.y*1.1,p.x*3.2); bl=LD(3.2,1.1); }
  else { bq=p*vec2(1.1,3.); bl=LD(1.1,3.); }
- float d=dabsAt(bq,bl);
+ float d=dabsAt(bq,bl), near1=1.-smoothstep(7.,20.,length(vWP-uCam));
  // river: brush strokes run with the flow; small waves tilt a mirror of the sky, the sun and the skyline
  vec2 wq=vec2(p.y*.22,p.x*1.3);
  vec3 water=vec3(0.);
@@ -310,13 +326,15 @@ void main(){
   float lz=abs(mod(p.y+1.,8.)-4.);
   float pool=exp(-(pow(ax-1.85,2.)+lz*lz)/4.5); // lamp light on the pavement and road
   if(plaza>.5){
-   land=tone(day(vec3(.70,.55,.38),vec3(.94,.80,.55),d,mix(vec3(.36,.26,.12),vec3(.80,.60,.25),d))*(.68+.32*gEdge),.9);
+   land=tone(day(vec3(.70,.55,.38),vec3(.94,.80,.55),d,mix(vec3(.36,.26,.12),vec3(.80,.60,.25),d))*(.78+.22*gEdge),.5);
    land=mix(land,vec3(.95,.78,.36),exp(-pow(mod(p.x+2.75,5.5)-2.75,2.)/3.)*exp(-pow(p.y-89.,2.)/8.)*.7*ev);
   } else if(park>.5){ // swirling grass
    land=day(vec3(.30,.50,.20),vec3(.62,.76,.34),d,mix(vec3(.10,.25,.16),vec3(.32,.52,.27),d))*(.85+.15*gEdge);
    land=mix(land,vec3(.62,.66,.30),smoothstep(.70,.86,noise(bq*vec2(1.2,3.)+3.))*(1.-bl)*.45);
+   float walk=smoothstep(.25,-.1,abs(p.x)-1.5-.25*noise(p*1.7))*step(PZ1-20.,p.y); // a gravel walk up to the water
+   land=mix(land,day(vec3(.72,.62,.46),vec3(.86,.76,.58),noise(p*9.),mix(vec3(.26,.24,.28),vec3(.42,.38,.36),d))*(.88+.24*mix(.5,noise(p*26.),near1)),walk);
   } else if(max(aveR,stR)>.5){
-   land=tone(day(vec3(.50,.47,.48),vec3(.68,.64,.61),d,mix(vec3(.22,.16,.10),vec3(.50,.37,.16),d))*(.76+.24*gEdge),.8);
+   land=tone(day(vec3(.50,.47,.48),vec3(.68,.64,.61),d,mix(vec3(.22,.16,.10),vec3(.50,.37,.16),d))*(.82+.18*gEdge),.4);
    // painted lines: dashed centre line, crosswalk stripes, a manhole cover mid-block
    float centre=aveR*(1.-stR)*step(ax,.07)*step(.45,fract(p.y*.35));
    centre+=stR*(1.-aveR)*step(sz,.05)*step(.45,fract(p.x*.35));
@@ -337,6 +355,18 @@ void main(){
    land=day(vec3(.60,.58,.50),vec3(.74,.70,.60),d,mix(vec3(.09,.13,.25),vec3(.15,.21,.34),d));
   }
   land*=sunlit(vWP,vec3(0.,1.,0.));
+  if(near1>0.&&plaza+park<.5){ // setts underfoot: each stone catches the light on one edge and drops a shadow on the other
+   vec2 k=vec2(p.x*2.2,p.y*3.4); k.x+=.5*mod(floor(k.y),2.); vec2 kf=fract(k)-.5; vec2 ke=smoothstep(.36,.5,abs(kf))*sign(kf);
+   land*=1.+near1*(dot(ke,normalize(uLight.xz+1e-4))*.13-.07*max(abs(ke.x),abs(ke.y))+(hash(floor(k))-.5)*.08);
+  }
+  float wet=smoothstep(.72,.77,noise(p*.42+3.1)*.8+noise(p*1.7)*.2)*max(aveR,stR)*(1.-park)*(1.-plaza)*(1.-smoothstep(28.,60.,length(vWP-uCam)));
+  if(wet>0.){ // puddles left by rain, still enough to hold the sky and the lights
+   vec2 rp=vec2(noise(p*5.+uTime*.7),noise(p*5.+9.-uTime*.6))-.5; vec3 V=normalize(vWP-uCam); vec3 R=normalize(vec3(V.x+rp.x*.08,abs(V.y),V.z+rp.y*.08));
+   vec3 m=mix(uFog,mix(uSky[2],uSky[1],smoothstep(.1,.7,R.y)),smoothstep(0.,.25,R.y));
+   if(uMirrorOn>.5){ vec4 q=uMirrorM*vec4(vWP,1.); m=textureLod(uMirror,clamp(q.xy/q.w*.5+.5+rp*.02,.002,.998),0.).rgb; }
+   land=mix(land*.86,m+uTint*pow(max(dot(R,uLight),0.),120.),wet*(.12+.62*pow(1.-max(-V.y,0.),3.)));
+   land+=vec3(.95,.66,.26)*pool*wet*ev*.5;
+  }
  }
  vec3 far=vec3(0.);
  if(shore>0.){ far=day(vec3(.50,.62,.46),vec3(.68,.75,.58),d,mix(vec3(.06,.09,.19),vec3(.11,.15,.28),d)); }
@@ -345,7 +375,7 @@ void main(){
  if(uBare>0.){ // the ground as the map draws it: kerbs, the park, ripples
   float up=1.-smoothstep(.55,1.,uFlat); // blank paper until the map is open
   float ed=max(step(abs(ax-1.6),.09)*(1.-stR),step(abs(sz-1.),.06)*(1.-aveR))*(1.-park)*(1.-plaza)*.5;
-  vec2 pk=abs(vec2(p.x,p.y+66.))-vec2(11.5,18.); ed=max(ed,step(abs(max(pk.x,pk.y)),.16)*.7);
+  vec2 pk=abs(vec2(p.x,p.y-(PZ0+PZ1)*.5))-vec2(11.5,(PZ1-PZ0)*.5); ed=max(ed,step(abs(max(pk.x,pk.y)),.16)*.7);
   ed=max(ed*island,step(abs(sd),.35));
   ed=max(ed,(1.-island)*(1.-shore)*step(abs(mod(p.y+.8*sin(p.x*1.6),5.)-2.5),.12)*step(.5,fract(p.x*.11+floor(p.y*.2)*.37))*.45);
   gl_FragColor=vec4(fogAs(col,vWP,mix(PAPER,LEAD,ed*up)),1.); return;
@@ -490,62 +520,17 @@ void main(){
 
 const TX = `\n#if __VERSION__ >= 300\n#define TX(s,u) textureLod(s,u,0.)\n#else\n#define TX(s,u) texture2D(s,u)\n#endif\n`;
 const POST_VS = /* glsl */`varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-// Pass 1: Kuwahara filter. For each pixel, look at the four quadrants around it
-// and keep the mean colour of the calmest one. Flat areas turn into blobs of paint
-// with crisp edges between them, which is what a brush leaves.
-const KUWA_FS = /* glsl */`${TX}uniform sampler2D tScene; uniform vec2 uRes; uniform float uStep; varying vec2 vUv;
-void main(){
- vec2 px=uStep/uRes;
- vec3 m[4]; vec3 s[4];
- for(int k=0;k<4;k++){m[k]=vec3(0.);s[k]=vec3(0.);}
- for(int j=0;j<=2;j++) for(int i=0;i<=2;i++){
-  vec2 o=vec2(float(i),float(j))*px;
-  vec3 c0=TX(tScene,vUv+vec2(-o.x,-o.y)).rgb; m[0]+=c0; s[0]+=c0*c0;
-  vec3 c1=TX(tScene,vUv+vec2( o.x,-o.y)).rgb; m[1]+=c1; s[1]+=c1*c1;
-  vec3 c2=TX(tScene,vUv+vec2(-o.x, o.y)).rgb; m[2]+=c2; s[2]+=c2*c2;
-  vec3 c3=TX(tScene,vUv+vec2( o.x, o.y)).rgb; m[3]+=c3; s[3]+=c3*c3;
- }
- vec3 col=vec3(0.); float bestV=1e9;
- for(int k=0;k<4;k++){
-  vec3 mu=m[k]/9.; vec3 va=abs(s[k]/9.-mu*mu);
-  float v=va.r+va.g+va.b;
-  if(v<bestV){bestV=v;col=mu;}
- }
- gl_FragColor=vec4(col,1.);
-}`;
-
-// Pass 2: smear the paint along the shapes (across the colour gradient), streak it
-// with bristle marks running the same way, and lay a light canvas weave under it.
-const POST_FS = /* glsl */`${TX}uniform sampler2D tScene; uniform sampler2D tRaw; uniform sampler2D tGlow; uniform float uGlowOn; uniform float uMix; uniform vec2 uRes; uniform float uStep; uniform float uTime; varying vec2 vUv;
-${NOISE}
-float lum(vec2 uv){return dot(TX(tScene,uv).rgb,vec3(.299,.587,.114));}
+// The last pass keeps every line as sharp as it was drawn. It only darkens corners (AO), adds the glow
+// and the shafts of light, and lifts the colour a little. Brushwork lives on the surfaces themselves.
+const POST_FS = /* glsl */`${TX}uniform sampler2D tRaw; uniform sampler2D tGlow; uniform float uGlowOn; uniform float uMix; varying vec2 vUv;
 void main(){
  vec4 raw=TX(tRaw,vUv);
  if(uMix<=0.){gl_FragColor=vec4(raw.rgb,1.);return;}
- vec2 px=1./uRes;
- vec2 e=px*2.*uStep;
- vec2 g=vec2(lum(vUv+vec2(e.x,0.))-lum(vUv-vec2(e.x,0.)), lum(vUv+vec2(0.,e.y))-lum(vUv-vec2(0.,e.y)));
- float gm=length(g);
- vec2 asp=vUv*vec2(uRes.x/uRes.y,1.);
- float a=fbm(asp*2.4+vec2(uTime*.01,0.))*6.283;
- vec2 swirl=vec2(cos(a),sin(a));
- vec2 t=gm>.015 ? normalize(vec2(-g.y,g.x)) : swirl;
- t=normalize(mix(swirl,t,smoothstep(.015,.08,gm)));
- vec3 c=vec3(0.); float ws=0.;
- for(int i=-4;i<=4;i++){float w=1.-abs(float(i))/5.;c+=TX(tScene,vUv+t*px*float(i)*1.3*uStep).rgb*w;ws+=w;}
- c/=ws;
- vec2 fc=gl_FragCoord.xy/uStep;
- vec2 n=vec2(-t.y,t.x);
- float br=noise(vec2(dot(fc,n)*.55,dot(fc,t)*.045));
- float br2=noise(vec2(dot(fc,n)*1.4+9.,dot(fc,t)*.09));
- c*=.88+.16*br+.08*br2;
- float weave=sin(gl_FragCoord.x*1.15)*sin(gl_FragCoord.y*1.15);
- c+=weave*.012;
- float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.14);
- vec2 v=vUv-.5; c*=1.-dot(v,v)*.55;
- vec4 gw=TX(tGlow,vUv); c*=mix(1.,gw.a,uGlowOn);
- gl_FragColor=vec4(mix(raw.rgb,c,uMix*clamp(raw.a,0.,1.)),1.);
- vec3 gl=gw.rgb*uGlowOn*uMix; gl_FragColor.rgb=1.-(1.-clamp(gl_FragColor.rgb,0.,1.))*(1.-clamp(gl,0.,1.));
+ vec4 gw=mix(vec4(0.,0.,0.,1.),TX(tGlow,vUv),uGlowOn);
+ vec3 c=raw.rgb*gw.a; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.12);
+ vec2 v=vUv-.5; c*=1.-dot(v,v)*.28;
+ c=mix(raw.rgb,c,uMix*clamp(raw.a,0.,1.));
+ gl_FragColor=vec4(1.-(1.-clamp(c,0.,1.))*(1.-clamp(gw.rgb*uMix,0.,1.)),1.);
 }`;
 
 // painted toon material for people, cars, lamps and water towers
@@ -644,7 +629,7 @@ void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||uBare>.1)discard;gl_Fra
 // deterministic random so the city looks the same on every visit
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-export function createWorld({ renderer, width, height, low = false, reduce = false, places = [], crispNoDepth = false }) {
+export function createWorld({ renderer, width, height, low = false, reduce = false, places = [] }) {
   THREE.ColorManagement.enabled = false;
   const R = rng(7);
   const oct = { OCT: low ? 3 : 5, TAPS: low ? 4 : 8 };
@@ -688,7 +673,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
   const buildMat = (color, hero, center, sketch) => new THREE.ShaderMaterial({
     uniforms: { ...U, uColor: { value: new THREE.Color(color) }, uHover: { value: 0 }, uLit: { value: hero ? 0.62 : 0.45 },
-      uCenter: { value: center || new THREE.Vector3() }, uDoor: { value: center ? 1 : 0 }, uSketch: sketch || { value: 0 } },
+      uCenter: { value: center || new THREE.Vector3() }, uDoor: { value: center ? 1 : 0 }, uSky: { value: skyCols }, uSketch: sketch || { value: 0 } },
     vertexShader: BUILD_VS, fragmentShader: BUILD_FS, defines: oct,
   });
   const lineMat = (t, sketch) => new THREE.ShaderMaterial({
@@ -719,7 +704,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const heroAt = (x, z) => PROJECTS.some(p => (Math.abs(x - p.bx) < 7 && Math.abs(z - p.bz) < 8) || (p.vercel.length > 1 && Math.abs(x - p.bx) < 7 && Math.abs(z - annexZ(p)) < 3));
   const colliders = [];
   const heroSolids = []; // the hero towers as stacked tiers, so you can stand on each setback
-  const inPark = (x, z) => Math.abs(x) < 13 && z > -86 && z < -46;
+  const inPark = (x, z) => Math.abs(x) < 13 && z > PARK.z0 - 2 && z < PARK.z1 + 2;
   const palette = ['#2c4675', '#3a5c90', '#233e6a', '#5e5288', '#2b6466', '#86683a', '#9c6c36', '#4b6ba1', '#71493d', '#395b57', '#7a7f9a'];
   const fill = [];
   for (let k = -3; k < 3; k++) {
@@ -875,7 +860,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   // traffic: cabs and cars driving the avenues, stopping for you
   const lanes = [];
   for (let k = -3; k <= 3; k++) for (const dir of [1, -1]) {
-    const z0 = k === 0 ? -44 : -90, z1 = 74;
+    const z0 = -90, z1 = k === 0 ? PARK.z0 - 3 : 74; // the middle avenue ends at the park; from there to the plaza it is for walking
     lanes.push({ x: k * 13 + dir * 0.8, dir, z0, z1, L: z1 - z0, v: 4 + R() * 2.2, cars: [] });
   }
   const perLane = low ? 1 : 3;
@@ -988,7 +973,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   }), treeN);
   for (let i = 0; i < treeN; i++) {
     const s = 0.7 + R() * 0.8;
-    let tx = -10 + R() * 20; const tz = -82 + R() * 32; if (inGarden(tx, tz)) tx = Math.sign(tx) * (9.7 + Math.abs(tx) * 0.12); else if (Math.abs(tx) < 4.5) tx = Math.sign(tx) * (4.5 + Math.abs(tx)); // a clear walk up to the water
+    let tx = -10 + R() * 20; const tz = PARK.z0 + 2 + R() * (PARK.z1 - PARK.z0 - 4); if (inGarden(tx, tz)) tx = Math.sign(tx) * (9.7 + Math.abs(tx) * 0.12); else if (Math.abs(tx) < 4.5) tx = Math.sign(tx) * (4.5 + Math.abs(tx)); // a clear walk up to the water
     mtx.compose(new THREE.Vector3(tx, 0, tz), new THREE.Quaternion(), new THREE.Vector3(s, s * (0.9 + R() * 0.6), s));
     trees.setMatrixAt(i, mtx);
   }
@@ -1140,11 +1125,11 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       spots.push(sp);
     }
   }
-  addFalls({ THREE, scene, paint, inkFor, R: rng(41), U, sky: skyCols, glsl: NOISE + FOG + SUN, rise: RISE, defines: oct, low, cast, leaf, colliders, glow: glowMat });
   // planters, benches, flags and the rest, kept clear of doors, lamps and shop fronts
-  addDetails({ THREE, scene, paint, inkFor, R: rng(23), fill, heroes, places, colliders, inPark, low, cast, leaf,
+  const streets = addDetails({ THREE, scene, paint, inkFor, R: rng(23), fill, heroes, places, colliders, inPark, low, cast, leaf,
     clear: (x, z) => !PROJECTS.some((q) => Math.abs(z - q.bz) < 4 && Math.abs(x - q.bx) < 9) && !spots.some((q) => Math.hypot(x - q.x, z - q.z) < 3.4 || (q.cz !== undefined && Math.abs(z - q.cz) < 2.6 && Math.abs(x - q.x) < 3))
       && !colliders.some((c) => x > c[0] - 0.75 && x < c[1] + 0.75 && z > c[2] - 0.9 && z < c[3] + 0.9 && c[4] < 3) });
+  addFalls({ THREE, scene, paint, inkFor, R: rng(41), U, sky: skyCols, glsl: NOISE + FOG + SUN, rise: RISE, defines: oct, low, cast, leaf, colliders, glow: glowMat, ...streets });
 
   const pgG = new THREE.BufferGeometry();
   pgG.setAttribute('position', new THREE.Float32BufferAttribute(placeGlow, 3));
@@ -1278,17 +1263,15 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     return best;
   }
 
-  // painterly post: scene -> Kuwahara -> smear and bristles
-  let usePost = !low;
+  // full devices: scene (4x smoothed edges) -> glow, light shafts and AO at quarter size -> screen
+  let moving = !reduce; // wind, water, cars and clouds
+  const usePost = !low; let fx = true;
   const pr = renderer.getPixelRatio();
   const rtOpt = { depthBuffer: false };
   const rt = new THREE.WebGLRenderTarget(Math.round(width * pr), Math.round(height * pr), { samples: 4 });
-  // the scene's depth, so a crisp figure drawn after the paint passes still hides behind walls
   const canDepth = renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture');
   if (canDepth) rt.depthTexture = new THREE.DepthTexture(Math.round(width * pr), Math.round(height * pr));
-  const rt2 = new THREE.WebGLRenderTarget(Math.round(width * pr), Math.round(height * pr), rtOpt);
   const res = new THREE.Vector2(width * pr, height * pr);
-  const stepU = { value: Math.max(1, pr) };
   // what glows (lit windows, lamps, the sun) and the shafts of light between buildings, worked out at quarter size
   const qs = () => [Math.max(1, Math.round(res.x / 4)), Math.max(1, Math.round(res.y / 4))];
   const b1 = new THREE.WebGLRenderTarget(...qs(), rtOpt), b2 = new THREE.WebGLRenderTarget(...qs(), rtOpt);
@@ -1329,15 +1312,11 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     quad.material = glowPass; renderer.setRenderTarget(b1); renderer.render(postScene, postCam);
     for (const [from, to, x, y] of [[b1, b2, 1 / b1.width, 0], [b2, b1, 0, 1 / b1.height]]) { blurMat.uniforms.tScene.value = from.texture; blurMat.uniforms.uDir.value.set(x, y); quad.material = blurMat; renderer.setRenderTarget(to); renderer.render(postScene, postCam); }
   }
-  const kuwaMat = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: rt.texture }, uRes: { value: res }, uStep: stepU },
-    vertexShader: POST_VS, fragmentShader: KUWA_FS, depthTest: false, depthWrite: false,
-  });
   const postMat = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: rt2.texture }, tRaw: { value: rt.texture }, tGlow: { value: b1.texture }, uGlowOn: { value: canDepth && renderer.capabilities.isWebGL2 ? 1 : 0 }, uMix: { value: 1 }, uRes: { value: res }, uStep: stepU, uTime: U.uTime },
-    vertexShader: POST_VS, fragmentShader: POST_FS, defines: { OCT: 2 }, depthTest: false, depthWrite: false,
+    uniforms: { tRaw: { value: rt.texture }, tGlow: { value: b1.texture }, uGlowOn: { value: canGlow ? 1 : 0 }, uMix: { value: 1 } },
+    vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false,
   });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), kuwaMat); quad.frustumCulled = false;
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat); quad.frustumCulled = false;
   const postScene = new THREE.Scene(); postScene.add(quad);
   const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   // strokes fade to a soft average when they get smaller than a few pixels
@@ -1346,16 +1325,16 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   function setSize(w, h) {
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const p = renderer.getPixelRatio();
-    rt.setSize(Math.round(w * p), Math.round(h * p)); rt2.setSize(Math.round(w * p), Math.round(h * p)); res.set(w * p, h * p); b1.setSize(...qs()); b2.setSize(...qs()); stepU.value = Math.max(1, p);
+    rt.setSize(Math.round(w * p), Math.round(h * p)); res.set(w * p, h * p); b1.setSize(...qs()); b2.setSize(...qs());
     glowMat.uniforms.uScale.value = (h * p) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     stMat.uniforms.uScale.value = moMat.uniforms.uScale.value = glowMat.uniforms.uScale.value;
   }
   setSize(width, height);
 
   function update(dt, player) {
-    if (!reduce) U.uTime.value += dt;
+    if (moving) U.uTime.value += dt;
     if (player) moMat.uniforms.uCenter.value.copy(player);
-    updateCars(reduce ? 0 : dt, player);
+    updateCars(moving ? dt : 0, player);
     let di = 0;
     for (const h of heroes) for (const d of h.doors) {
       d.open += (d.target - d.open) * Math.min(1, dt * (d.target > d.open ? 5 : 3));
@@ -1364,7 +1343,7 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     }
     dgG.attributes.aSize.needsUpdate = true;
     sky.position.copy(camera.position);
-    if (!reduce) {
+    if (moving) {
       for (const d of spin.discs) d.rotation.x += dt * 1.6;
       const now = new Date(), hh = hour % 12, mm = hour % 1 * 60, ss = now.getSeconds() + now.getMilliseconds() / 1000;
       for (const c of spin.clocks) { c.hr.rotation.x = -c.n * hh / 12 * 6.283; c.mn.rotation.x = -c.n * mm / 60 * 6.283; c.sc.rotation.x = -c.n * ss / 60 * 6.283; }
@@ -1377,16 +1356,11 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
       if (h.annex) h.annex.uniforms.uHover.value = h.mat.uniforms.uHover.value;
     }
   }
-  // objects kept out of the paint passes and drawn crisp on top (the toy hero)
-  const crisp = [];
-  const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
-  const crispU = { tDepth: { value: rt.depthTexture || null }, uRes: { value: res }, uOcc: { value: 0 }, uCam: U.uCam, uLight: U.uLight };
-  const crispOn = canDepth || !!crispNoDepth; // without depth the figure would show through walls, so it stays painted
   // build every shader at once, off the main thread where the browser can, instead of one by one in the first frame
   async function prepare(view = scene) {
     if (!renderer.compileAsync) return;
     renderer.setRenderTarget(usePost ? rt : null); const jobs = [renderer.compileAsync(view, camera)]; renderer.setRenderTarget(null);
-    if (usePost && view === scene) for (const m of [kuwaMat, glowPass, blurMat]) { quad.material = m; renderer.setRenderTarget(rt2); jobs.push(renderer.compileAsync(postScene, postCam)); renderer.setRenderTarget(null); }
+    if (usePost && view === scene) for (const m of [glowPass, blurMat]) { quad.material = m; renderer.setRenderTarget(b1); jobs.push(renderer.compileAsync(postScene, postCam)); renderer.setRenderTarget(null); }
     if (usePost && view === scene) { quad.material = postMat; jobs.push(renderer.compileAsync(postScene, postCam)); }
     await Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 25000))]);
   }
@@ -1394,16 +1368,9 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     if (view === scene) { drawShade(); drawMirror(); }
     U.uShadeOn.value = view === scene && shade ? 1 : 0; // the lift is indoors
     if (usePost) {
-      const vis = crisp.map((o) => { const v = o.visible; o.visible = false; return v; });
       renderer.setRenderTarget(rt); renderer.render(view, camera);
-      crisp.forEach((o, i) => { o.visible = vis[i]; });
-      if (postMat.uniforms.uMix.value > 0) { quad.material = kuwaMat; renderer.setRenderTarget(rt2); renderer.render(postScene, postCam); if (canGlow) drawGlow(view !== scene); }
+      if (fx && canGlow && postMat.uniforms.uMix.value > 0) drawGlow(view !== scene);
       quad.material = postMat; renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-      if (crisp.length) {
-        const ac = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); crispU.uOcc.value = canDepth ? 1 : 0;
-        for (const o of crisp) if (shown(o)) renderer.render(o, camera);
-        renderer.autoClear = ac; crispU.uOcc.value = 0;
-      }
     } else renderer.render(view, camera);
   }
   // drop the post passes if the device can't keep up
@@ -1411,16 +1378,16 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   const mirror = low ? null : new THREE.WebGLRenderTarget(640, 360);
   const mCam = new THREE.PerspectiveCamera(), mv = new THREE.Vector3(), mt = new THREE.Vector3();
   function drawMirror() {
-    const c = camera.position, on = !!mirror && usePost && U.uBare.value <= 0 && c.y > 0.05 && (Math.abs(c.x) > 33 || c.y > 16 || c.z > 84 || Math.hypot(c.x, c.z + 73) < 24);
+    const c = camera.position, on = !!mirror && fx && U.uBare.value <= 0 && c.y > 0.05 && (Math.abs(c.x) > 33 || c.y > 16 || c.z > 84 || Math.hypot(c.x, c.z + 73 - SHIFT) < 26);
     U.uMirrorOn.value = 0; if (!on) return;
     camera.updateMatrixWorld(); camera.getWorldDirection(mv);
     mCam.fov = camera.fov; mCam.aspect = camera.aspect; mCam.near = camera.near; mCam.far = camera.far; mCam.updateProjectionMatrix();
     mt.set(c.x + mv.x, -(c.y + mv.y), c.z + mv.z); mCam.up.set(0, 1, 0).applyQuaternion(camera.quaternion); mCam.up.y *= -1;
     mCam.position.set(c.x, -c.y, c.z); mCam.lookAt(mt); mCam.updateMatrixWorld();
-    const vis = crisp.map((o) => { const v = o.visible; o.visible = false; return v; }), gs = glowMat.uniforms.uScale.value;
+    const gs = glowMat.uniforms.uScale.value;
     ground.visible = false; glowMat.uniforms.uScale.value = gs * 360 / res.y; U.uMirror.value = null;
     renderer.setRenderTarget(mirror); renderer.render(scene, mCam); renderer.setRenderTarget(null);
-    ground.visible = true; glowMat.uniforms.uScale.value = gs; crisp.forEach((o, i) => { o.visible = vis[i]; });
+    ground.visible = true; glowMat.uniforms.uScale.value = gs;
     U.uMirror.value = mirror.texture; U.uMirrorM.value.multiplyMatrices(mCam.projectionMatrix, mCam.matrixWorldInverse); U.uMirrorOn.value = 1;
   }
 
@@ -1445,7 +1412,8 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
     scene.overrideMaterial = sunMat; renderer.setRenderTarget(shade); renderer.clear(); renderer.render(scene, sunCam); renderer.setRenderTarget(null); scene.overrideMaterial = null;
     U.uShade.value = shade.depthTexture; U.uShadeM.value.multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse); U.uShadeOn.value = 1;
   }
-  function setPost(on) { usePost = !!on; U.uMask.value = on ? 1 : 0; }
+  // the costly light effects (glow, shafts, AO, mirrors) can be dropped on a slow machine; the picture stays sharp
+  function setPost(on) { fx = !!on; postMat.uniforms.uGlowOn.value = fx && canGlow ? 1 : 0; }
   // how strong the paint effect is; at 0 the drawing passes straight through (same pipeline, so nothing recompiles)
   function setPaint(k) { postMat.uniforms.uMix.value = k; }
   // the light of an hour (0 to 24), the drawing under the paint, and how far the city has risen
@@ -1535,9 +1503,9 @@ export function createWorld({ renderer, width, height, low = false, reduce = fal
   }
   // the corner of a tower's highest ledge, where you can stand and look out
   function roofSpot(i) {
-    const h = heroes[i], t = heroSolids.filter((q) => (q[0] + q[1]) / 2 === h.p.bx && (q[2] + q[3]) / 2 === h.p.bz).pop();
+    const h = heroes[i], t = heroSolids.filter((q) => (q[0] + q[1]) / 2 === h.p.bx && (q[2] + q[3]) / 2 === h.p.bz).at(h.p.kind === 'deco' ? -2 : -1); // a deco roof is a solid pyramid, so stand on the ledge below it
     return { x: t[1] - 0.3, y: t[5], z: t[3] - 0.3 };
   }
   function setDoor(i, side, v) { for (const d of heroes[i].doors) if (side === 0 || d.side === side) d.target = v; }
-  return { THREE, scene, camera, heroes, plan, prepare, setHour, setBare, setRise, setPaint, light: U, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, roofSpot, paint, inkFor, glowMat, setPost, crisp: crispOn ? crisp : null, crispU, addSigns, addPlaceArt, spots, anchor };
+  return { THREE, scene, camera, heroes, plan, prepare, setTime: (on) => { moving = on; }, setHour, setBare, setRise, setPaint, light: U, update, render, setSize, pick, paintGround, walkable, blocked, onIsland, floorAt, hitAt, getSolids, navGrid, setDoor, roofSpot, paint, inkFor, glowMat, setPost, addSigns, addPlaceArt, spots, anchor };
 }

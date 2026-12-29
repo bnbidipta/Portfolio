@@ -7,16 +7,17 @@ const DAWN = {
   night: 0.45, sun: [0.80, 0.24, -0.55], tint: [1.0, 0.84, 0.80], fog: [0.86, 0.62, 0.58],
   sky: { deep: [0.36, 0.38, 0.66], cob: [0.72, 0.52, 0.68], lite: [0.97, 0.68, 0.56], pale: [1.0, 0.86, 0.62] },
 };
+// by day the sun stands behind the visitor, so the fronts they walk toward are lit; at dawn and dusk it is ahead
 const MORNING = {
-  night: 0, sun: [0.75, 0.50, -0.45], tint: [1.0, 0.95, 0.87], fog: [0.80, 0.84, 0.86],
+  night: 0, sun: [0.70, 0.52, 0.42], tint: [1.0, 0.95, 0.87], fog: [0.80, 0.84, 0.86],
   sky: { deep: [0.30, 0.55, 0.84], cob: [0.48, 0.71, 0.91], lite: [0.76, 0.87, 0.93], pale: [1.0, 0.95, 0.82] },
 };
 const NOON = {
-  night: 0, sun: [0.18, 0.90, -0.40], tint: [1.0, 0.99, 0.95], fog: [0.74, 0.85, 0.93],
+  night: 0, sun: [0.30, 0.80, 0.52], tint: [1.0, 0.99, 0.95], fog: [0.74, 0.85, 0.93],
   sky: { deep: [0.20, 0.50, 0.86], cob: [0.38, 0.66, 0.93], lite: [0.68, 0.85, 0.96], pale: [0.99, 0.98, 0.92] },
 };
 const GOLDEN = {
-  night: 0.12, sun: [-0.72, 0.30, -0.58], tint: [1.0, 0.86, 0.66], fog: [0.96, 0.76, 0.54],
+  night: 0.12, sun: [-0.80, 0.32, 0.22], tint: [1.0, 0.86, 0.66], fog: [0.96, 0.76, 0.54],
   sky: { deep: [0.32, 0.46, 0.74], cob: [0.62, 0.62, 0.74], lite: [0.97, 0.74, 0.48], pale: [1.0, 0.89, 0.60] },
 };
 const SUNSET = {
@@ -25,7 +26,7 @@ const SUNSET = {
 };
 // ponytail: sunrise 6:00 and sunset 18:30 everywhere; true times would need the visitor's location
 const KEYS = [[0, NIGHT], [5, NIGHT], [6, DAWN], [7.5, MORNING], [12, NOON], [16, MORNING_WEST()], [17.7, GOLDEN], [18.5, SUNSET], [19.5, NIGHT], [24, NIGHT]];
-function MORNING_WEST() { return { ...NOON, sun: [-0.45, 0.62, -0.50], tint: [1.0, 0.95, 0.84] }; }
+function MORNING_WEST() { return { ...NOON, sun: [-0.50, 0.62, 0.48], tint: [1.0, 0.95, 0.84] }; }
 
 const mix = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k
   : Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k))

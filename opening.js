@@ -1,4 +1,6 @@
 // The opening: a paper map unfolds, the city rises from it in pencil, colour spreads from the plaza.
+import { PARK, GARDEN_Z } from './falls.js';
+
 export const LENGTH = 6;
 const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const smooth = (k) => k * k * (3 - 2 * k);
@@ -46,9 +48,10 @@ function draw(world) {
   for (let z = -100; z < 102; z += 5) for (const sd of [-1, 1]) line([[X(sd * 45.5), Z(z)], [X(sd * 47.5), Z(z + 0.8)], [X(sd * 49.5), Z(z)], [X(sd * 51.5), Z(z + 0.8)]], 2, 0.4); // the river
   rect(-44, -96, 44, 92, 6, 0.9);
   for (let k = -3; k <= 3; k++) for (const sd of [-1.6, 1.6]) line([[X(k * 13 + sd), Z(-94)], [X(k * 13 + sd), Z(76)]], 1.6, 0.45);
-  for (let z = -92; z <= 76; z += 8) if (z < -86 || z > -46) for (const sd of [-1, 1]) line([[X(-41), Z(z + sd)], [X(41), Z(z + sd)]], 1.2, 0.3);
-  g.fillStyle = PAPER; g.fillRect(X(-11.5), Z(-84), 23 * s, 36 * s); rect(-11.5, -84, 11.5, -48, 3, 0.7);
-  for (let i = 0; i < 46; i++) { const x = X(-10 + rnd() * 20), y = Z(-82 + rnd() * 32); line([[x, y + 12], [x - 6, y], [x, y - 14], [x + 6, y], [x, y + 12]], 2, 0.6); }
+  for (let z = -92; z <= 76; z += 8) if (z < PARK.z0 || z > PARK.z1) for (const sd of [-1, 1]) line([[X(-41), Z(z + sd)], [X(41), Z(z + sd)]], 1.2, 0.3);
+  g.fillStyle = PAPER; g.fillRect(X(-11.5), Z(PARK.z0), 23 * s, (PARK.z1 - PARK.z0) * s); rect(-11.5, PARK.z0, 11.5, PARK.z1, 3, 0.7);
+  for (let i = 0; i < 46; i++) { const x = X(-10 + rnd() * 20), y = Z(PARK.z0 + 2 + rnd() * (PARK.z1 - PARK.z0 - 4)); line([[x, y + 12], [x - 6, y], [x, y - 14], [x + 6, y], [x, y + 12]], 2, 0.6); }
+  g.fillStyle = PAPER; g.beginPath(); g.ellipse(X(0), Z(GARDEN_Z), 5.4 * s, 4.4 * s, 0, 0, 7); g.fill(); for (const q of [1, 0.7, 0.4]) line(Array.from({ length: 19 }, (_, i) => [X(Math.cos(i / 9 * 3.1416) * 5.4 * q), Z(GARDEN_Z + Math.sin(i / 9 * 3.1416) * 4.4 * q)]), 2.5, 0.7); // the pool
   for (const [x, z, w, d] of world.plan.blocks) { g.fillStyle = PAPER; g.fillRect(X(x - w / 2), Z(z - d / 2), w * s, d * s); rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 1.8, 0.6); }
   g.textAlign = 'center';
   for (const p of world.plan.projects) { // each project is a landmark: a little tower, a star and its name
@@ -91,14 +94,15 @@ export function makeMap(world) {
   if (tex) tex.anisotropy = 8;
   const tex2 = front ? new THREE.CanvasTexture(front) : null;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { tMap: { value: tex }, tCover: { value: tex2 }, uA: { value: 1 } }, side: THREE.DoubleSide, transparent: true,
+    uniforms: { tMap: { value: tex }, tCover: { value: tex2 }, uA: { value: 1 }, uK: { value: 0 } }, side: THREE.DoubleSide, transparent: true,
     vertexShader: 'attribute float aShade; varying vec2 vUv; varying float vS; void main(){vUv=uv;vS=aShade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tMap; uniform sampler2D tCover; uniform float uA; varying vec2 vUv; varying float vS;
+    fragmentShader: `uniform sampler2D tMap; uniform sampler2D tCover; uniform float uA; uniform float uK; varying vec2 vUv; varying float vS;
       void main(){ vec3 c=gl_FrontFacing?texture2D(tMap,vUv).rgb:texture2D(tCover,vec2(fract(vUv.x*2.),vUv.y<.25||(vUv.y>.5&&vUv.y<.75)?1.-fract(vUv.y*4.):fract(vUv.y*4.))).rgb;
+      if(uK<.12&&vUv.x>.5&&vUv.y<.25) c=mix(texture2D(tCover,1.-vec2(fract(vUv.x*2.),fract(vUv.y*4.))).rgb*1.16,c,smoothstep(.04,.12,uK)); // folded shut, the top sheet is the cover
       float cx=abs(vUv.x-.5)*104., cz=abs(fract(vUv.y*4.+.5)-.5)*52.; if(vUv.y<.02||vUv.y>.98) cz=9.;
       c*=1.-.13*exp(-min(cx,cz)*1.6); gl_FragColor=vec4(c*(1.-vS),uA); }`,
   });
-  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, 0.2, CZ); mesh.frustumCulled = false; mesh.renderOrder = 5;
+  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, 0.6, CZ); mesh.frustumCulled = false; mesh.renderOrder = 5;
   return {
     mesh,
     set(k, alpha) {
@@ -108,7 +112,7 @@ export function makeMap(world) {
         shade[i] = (s % 2 ? 0.12 : 0.02) * (1 - k) + (h ? 0.08 * (1 - k) : 0);
       });
       geo.attributes.position.needsUpdate = geo.attributes.aShade.needsUpdate = true;
-      mat.uniforms.uA.value = alpha; mesh.visible = alpha > 0;
+      mat.uniforms.uA.value = alpha; mat.uniforms.uK.value = k; mesh.visible = alpha > 0;
     },
     dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); if (tex) tex.dispose(); if (tex2) tex2.dispose(); },
   };
